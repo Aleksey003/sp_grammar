@@ -1,8 +1,8 @@
 (function () {
   const app = document.getElementById("app");
-  // Результати живуть лише в пам'яті сторінки.
-  const best = {};
+  // Результати зберігає Progress (localStorage і синхронізація з хмарою).
   let session = null;
+  let view = "catalog";
 
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
@@ -210,6 +210,7 @@
 
   function renderCatalog() {
     session = null;
+    view = "catalog";
     const nodes = [el("h1", null, "Граматика")];
     Object.keys(LEVELS).forEach((key) => {
       nodes.push(el("h2", null, LEVELS[key]));
@@ -221,8 +222,9 @@
         card.append(el("div", "num", "Урок " + (index + 1)));
         card.append(el("div", "name", lesson.title));
         const score = el("div", "score", "Вправ: " + lesson.ex.length + " · Ще не пройдено");
-        if (best[index] !== undefined) {
-          score.textContent = "Найкращий результат: " + best[index] + " з " + lesson.ex.length;
+        const saved = Progress.getBest(index);
+        if (saved !== undefined) {
+          score.textContent = "Найкращий результат: " + saved + " з " + lesson.ex.length;
           card.classList.add("done");
         }
         card.append(score);
@@ -235,6 +237,7 @@
   }
 
   function renderIntro(index) {
+    view = "other";
     const lesson = LESSONS[index];
     const rule = el("div", "panel rule");
     rule.append(el("strong", null, "Правило"));
@@ -306,6 +309,7 @@
   }
 
   function startLesson(index) {
+    view = "other";
     session = { index, step: 0, score: 0 };
     renderExercise();
   }
@@ -358,6 +362,7 @@
         answered = true;
         const ok = text === ex.a;
         if (ok) session.score++;
+        Progress.recordAnswer(session.index, session.step, ok, text);
         if (ex.type === "gap") questionText.textContent = ex.q.replace("___", ex.a);
         if (questionTr) revealTranslation(questionTr, questionTools);
         optionTranslations.forEach(([node]) => { node.hidden = false; });
@@ -416,7 +421,7 @@
   function renderResult() {
     const { index, score } = session;
     const lesson = LESSONS[index];
-    if (best[index] === undefined || score > best[index]) best[index] = score;
+    Progress.recordLesson(index, score);
 
     const panel = el("div", "panel");
     panel.append(
@@ -445,6 +450,11 @@
   document.getElementById("home-link").addEventListener("click", (event) => {
     event.preventDefault();
     renderCatalog();
+  });
+
+  // Зміна з іншого пристрою оновлює каталог, якщо він відкритий.
+  Progress.onChange((local) => {
+    if (!local && view === "catalog") renderCatalog();
   });
 
   renderCatalog();
