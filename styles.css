@@ -21,16 +21,19 @@ body {
 }
 
 .top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   background: var(--card);
   border-bottom: 1px solid var(--line);
-  padding: 14px 20px;
+  padding: 12px 20px;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  align-items: baseline;
+  gap: 8px 16px;
+  align-items: center;
 }
 .brand { font-weight: 700; font-size: 20px; color: var(--accent); text-decoration: none; }
-.tagline { color: var(--muted); font-size: 14px; }
+.tagline { color: var(--muted); font-size: 14px; width: 100%; order: 5; }
 
 .top-nav {
   display: inline-flex;
@@ -38,7 +41,7 @@ body {
   padding: 3px;
   background: #e9edf0;
   border-radius: 10px;
-  align-self: center;
+  flex: none;
 }
 .top-nav-btn {
   font: inherit;
@@ -97,6 +100,14 @@ h2 { font-size: 16px; color: var(--muted); font-weight: 600; margin: 28px 0 12px
 .card .name { font-weight: 600; margin: 2px 0 6px; }
 .card .score { font-size: 13px; color: var(--muted); }
 .card.done .score { color: var(--ok); }
+.card.vocab-promo {
+  border-color: var(--accent);
+  background: #fff6f0;
+  margin-bottom: 8px;
+  width: 100%;
+  max-width: 420px;
+}
+.card.vocab-promo .name { color: var(--accent); }
 
 .panel {
   background: var(--card);
@@ -161,9 +172,9 @@ h2 { font-size: 16px; color: var(--muted); font-weight: 600; margin: 28px 0 12px
   main { padding: 16px 12px 40px; }
   .question { font-size: 19px; }
   .top { align-items: center; }
-  .tagline { width: 100%; order: 3; }
-  .top-nav { order: 2; }
-  .sync-box { margin-left: 0; }
+  .top-nav { order: 2; width: 100%; justify-content: stretch; }
+  .top-nav-btn { flex: 1; }
+  .sync-box { margin-left: 0; order: 3; }
 }
 
 .phrase { display: flex; align-items: center; gap: 10px; }

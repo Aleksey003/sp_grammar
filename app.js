@@ -268,7 +268,23 @@
     view = "catalog";
     playbackRate = 1;
     setTopNav("grammar");
-    const nodes = [el("h1", null, "Граматика")];
+    const nodes = [];
+
+    const vocabPromo = el("button", "card vocab-promo");
+    vocabPromo.type = "button";
+    vocabPromo.append(el("div", "num", "Новий розділ"));
+    vocabPromo.append(el("div", "name", "Лексика · Іспит A2"));
+    const vocabScore = el("div", "score", "Слів: " + VOCABULARY.length + " · Тест, аудіювання, словник");
+    const vocabBest = Progress.getBest(VOCAB_KEY);
+    if (vocabBest !== undefined) {
+      vocabScore.textContent = "Найкращий результат: " + vocabBest + " · Слів: " + VOCABULARY.length;
+      vocabPromo.classList.add("done");
+    }
+    vocabPromo.append(vocabScore);
+    vocabPromo.addEventListener("click", renderVocabSetup);
+    nodes.push(vocabPromo);
+
+    nodes.push(el("h1", null, "Граматика"));
     Object.keys(LEVELS).forEach((key) => {
       nodes.push(el("h2", null, LEVELS[key]));
       const grid = el("div", "grid");
@@ -1008,20 +1024,22 @@
     search.focus();
   }
 
+  function goNav(section) {
+    detachVocabKeys();
+    if (section === "vocab") renderVocabSetup();
+    else renderCatalog();
+  }
+
   document.getElementById("home-link").addEventListener("click", (event) => {
     event.preventDefault();
-    detachVocabKeys();
-    renderCatalog();
+    goNav("grammar");
   });
 
-  document.getElementById("nav-grammar").addEventListener("click", () => {
-    detachVocabKeys();
-    renderCatalog();
-  });
-
-  document.getElementById("nav-vocab").addEventListener("click", () => {
-    detachVocabKeys();
-    renderVocabSetup();
+  document.querySelector(".top-nav").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-nav]");
+    if (!btn) return;
+    event.preventDefault();
+    goNav(btn.getAttribute("data-nav"));
   });
 
   // Зміна з іншого пристрою оновлює каталог, якщо він відкритий.
