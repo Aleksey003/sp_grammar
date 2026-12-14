@@ -179,3 +179,172 @@ ul.compare {
 .opt-block { display: grid; gap: 2px; }
 .opt-block .translation { padding-left: 16px; margin-bottom: 4px; }
 .tool.active { color: var(--accent); }
+
+.muted { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+.vocab-heading { font-size: 18px; text-transform: none; color: var(--text); margin: 0 0 8px; }
+.field-label { font-size: 14px; font-weight: 600; margin: 16px 0 8px; }
+.choice-grid { display: grid; gap: 8px; }
+.choice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  cursor: pointer;
+}
+.choice:has(input:checked) { border-color: var(--accent); background: #fff6f0; }
+.choice input { margin-top: 3px; }
+.choice strong { display: block; font-size: 14px; }
+.choice-hint { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 14px;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+.chip.active { border-color: var(--accent); background: #fff6f0; color: var(--accent); }
+.toggle-grid { display: grid; gap: 8px; margin-top: 16px; }
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f7f9fb;
+  cursor: pointer;
+  font-size: 14px;
+}
+.vocab-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.ok-stat { color: var(--ok); }
+.streak-stat { color: #c47b1a; }
+.vocab-prompt {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 16px;
+}
+.vocab-prompt-main { flex: 1; min-width: 0; }
+.vocab-prompt .question { margin: 0 0 8px; }
+.listen-prompt { color: var(--muted); font-style: italic; }
+.vocab-pron { margin-top: 4px; }
+.linkish {
+  font: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+.linkish:hover { color: var(--accent); }
+.pron-pill {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--accent);
+  background: #fff6f0;
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+.pron-pill[hidden], .vocab-pron[hidden] { display: none; }
+.vocab-prompt .tool {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #fff6f0;
+  color: var(--accent);
+  flex: none;
+}
+.opt-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #e9edf0;
+  font-size: 12px;
+  font-weight: 700;
+  margin-right: 10px;
+  flex: none;
+}
+.opt {
+  display: flex;
+  align-items: center;
+}
+.opt-text { flex: 1; min-width: 0; }
+.opt.dim { opacity: 0.55; }
+.unknown-btn { width: 100%; margin-top: 12px; }
+.vocab-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.vocab-footer .feedback { margin: 0; flex: 1; }
+.vocab-footer[hidden] { display: none; }
+.type-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 4px; }
+.type-input, .search-input {
+  font: inherit;
+  flex: 1;
+  min-width: 180px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.type-input:focus, .search-input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+.dict-count { margin: 10px 0; }
+.dict-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 8px 0 4px;
+  max-height: 420px;
+  overflow: auto;
+}
+.dict-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f7f9fb;
+}
+.dict-es { font-weight: 700; }
+.dict-pron { font-size: 12px; color: var(--accent); margin-top: 2px; }
+.dict-uk { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+@media (max-width: 544px) {
+  .vocab-prompt .tool { width: 42px; height: 42px; }
+  .dict-list { max-height: none; }
+}

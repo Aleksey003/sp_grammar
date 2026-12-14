@@ -57,6 +57,7 @@
   const GAP_MS = 350; // пауза на місці пропуску
   let playToken = 0;
   let currentAudio = null;
+  let playbackRate = 1; // 0.75 у повільному режимі лексики
 
   const canSpeak = () => Object.keys(manifest).length > 0 || Boolean(voice);
 
@@ -76,6 +77,7 @@
   function playFile(url, token) {
     return new Promise((resolve, reject) => {
       const audio = new Audio(url);
+      audio.playbackRate = playbackRate;
       currentAudio = audio;
       audio.addEventListener("ended", () => resolve());
       audio.addEventListener("error", () => reject(new Error("audio error")));
@@ -91,7 +93,7 @@
       const utter = new SpeechSynthesisUtterance(part);
       utter.voice = voice;
       utter.lang = voice.lang;
-      utter.rate = 0.9;
+      utter.rate = playbackRate < 1 ? 0.75 : 0.9;
       synth.speak(utter);
     });
   }
@@ -208,10 +210,75 @@
     app.focus();
   };
 
+  const VOCAB_KEY = "vocab";
+  const VOCAB_TYPES = [
+    { id: "es-uk", title: "Іспанська → Українська", hint: "Бачите іспанське слово, обираєте переклад" },
+    { id: "uk-es", title: "Українська → Іспанська", hint: "Обираєте іспанський переклад" },
+    { id: "listen-uk", title: "Аудіювання", hint: "Чуєте слово без тексту, обираєте переклад" },
+    { id: "type-es", title: "Написати іспанською", hint: "Бачите українське слово, вводите іспанське" },
+  ];
+
+  let vocabSettings = {
+    types: { "es-uk": true, "uk-es": true, "listen-uk": true, "type-es": true },
+    count: 20,
+    slowSpeech: false,
+    autoPlay: true,
+  };
+  let vocabSession = null;
+  let vocabKeyHandler = null;
+
+  function applyVocabSpeechRate() {
+    playbackRate = vocabSettings.slowSpeech ? 0.75 : 1;
+  }
+
+  function speakSpanish(text) {
+    applyVocabSpeechRate();
+    speak([cleanSpeech(text)]);
+  }
+
+  function normalizeEs(text) {
+    return String(text || "")
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s*\/\s*/g, "/")
+      .replace(/\s+/g, " ");
+  }
+
+  function matchesEsAnswer(typed, target) {
+    const n = normalizeEs(typed);
+    const t = normalizeEs(target);
+    if (!n) return false;
+    if (n === t) return true;
+    return t.split("/").map((p) => p.trim()).filter(Boolean).includes(n);
+  }
+
   function renderCatalog() {
     session = null;
+    vocabSession = null;
     view = "catalog";
-    const nodes = [el("h1", null, "Граматика")];
+    playbackRate = 1;
+    const nodes = [];
+
+    nodes.push(el("h1", null, "Лексика"));
+    const vocabGrid = el("div", "grid");
+    const vocabCard = el("button", "card");
+    vocabCard.type = "button";
+    vocabCard.append(el("div", "num", "Іспит A2"));
+    vocabCard.append(el("div", "name", "Слова для pista"));
+    const vocabScore = el("div", "score", "Слів: " + VOCABULARY.length + " · Тест і словник");
+    const vocabBest = Progress.getBest(VOCAB_KEY);
+    if (vocabBest !== undefined) {
+      vocabScore.textContent = "Найкращий результат: " + vocabBest + " · Слів: " + VOCABULARY.length;
+      vocabCard.classList.add("done");
+    }
+    vocabCard.append(vocabScore);
+    vocabCard.addEventListener("click", renderVocabSetup);
+    vocabGrid.append(vocabCard);
+    nodes.push(vocabGrid);
+
+    nodes.push(el("h1", null, "Граматика"));
     Object.keys(LEVELS).forEach((key) => {
       nodes.push(el("h2", null, LEVELS[key]));
       const grid = el("div", "grid");
@@ -447,8 +514,506 @@
     show(el("h1", null, lesson.title), panel);
   }
 
+  // ---------- Лексика A2 ----------
+  function detachVocabKeys() {
+    if (vocabKeyHandler) {
+      document.removeEventListener("keydown", vocabKeyHandler);
+      vocabKeyHandler = null;
+    }
+  }
+
+  function enabledVocabTypes() {
+    return VOCAB_TYPES.map((t) => t.id).filter((id) => vocabSettings.types[id]);
+  }
+
+  function buildVocabQuestions(sourceList) {
+    const types = enabledVocabTypes();
+    const pool = types.length ? types : ["es-uk"];
+    const shuffled = shuffle(sourceList);
+    const limit = vocabSession && vocabSession.isMistakes
+      ? shuffled.length
+      : (vocabSettings.count === "all"
+        ? shuffled.length
+        : Math.min(vocabSettings.count, shuffled.length));
+    return shuffled.slice(0, limit).map((word) => {
+      const type = pool[Math.floor(Math.random() * pool.length)];
+      const distractors = shuffle(VOCABULARY.filter((w) => w.es !== word.es)).slice(0, 3);
+      const options = shuffle([word, ...distractors]);
+      return { word, type, options };
+    });
+  }
+
+  function renderVocabSetup() {
+    detachVocabKeys();
+    vocabSession = null;
+    view = "vocab-setup";
+    playbackRate = 1;
+
+    const panel = el("div", "panel");
+    panel.append(el("h2", "vocab-heading", "Налаштування тесту лексики"));
+    panel.append(el("p", "muted", "Оберіть типи вправ, кількість питань і параметри озвучення."));
+
+    panel.append(el("div", "field-label", "Типи вправ"));
+    const typeGrid = el("div", "choice-grid");
+    VOCAB_TYPES.forEach((item) => {
+      const label = el("label", "choice");
+      const input = el("input");
+      input.type = "checkbox";
+      input.checked = Boolean(vocabSettings.types[item.id]);
+      input.addEventListener("change", () => {
+        vocabSettings.types[item.id] = input.checked;
+      });
+      label.append(input);
+      const text = el("span");
+      text.append(el("strong", null, item.title), el("span", "choice-hint", item.hint));
+      label.append(text);
+      typeGrid.append(label);
+    });
+    panel.append(typeGrid);
+
+    panel.append(el("div", "field-label", "Кількість питань"));
+    const countRow = el("div", "chip-row");
+    [10, 20, 50, "all"].forEach((n) => {
+      const btn = el("button", "chip" + (vocabSettings.count === n ? " active" : ""), n === "all" ? "Усі (" + VOCABULARY.length + ")" : String(n));
+      btn.type = "button";
+      btn.addEventListener("click", () => {
+        vocabSettings.count = n;
+        renderVocabSetup();
+      });
+      countRow.append(btn);
+    });
+    panel.append(countRow);
+
+    const toggles = el("div", "toggle-grid");
+    const slowLabel = el("label", "toggle");
+    const slow = el("input");
+    slow.type = "checkbox";
+    slow.checked = vocabSettings.slowSpeech;
+    slow.addEventListener("change", () => { vocabSettings.slowSpeech = slow.checked; });
+    slowLabel.append(slow, el("span", null, "Повільна вимова (0.75x)"));
+    const autoLabel = el("label", "toggle");
+    const auto = el("input");
+    auto.type = "checkbox";
+    auto.checked = vocabSettings.autoPlay;
+    auto.addEventListener("change", () => { vocabSettings.autoPlay = auto.checked; });
+    autoLabel.append(auto, el("span", null, "Автоозвучення іспанських слів"));
+    toggles.append(slowLabel, autoLabel);
+    panel.append(toggles);
+
+    const start = el("button", "btn", "Почати тест");
+    start.type = "button";
+    start.addEventListener("click", () => startVocabQuiz());
+    const dict = el("button", "btn secondary", "Словник");
+    dict.type = "button";
+    dict.addEventListener("click", renderVocabDictionary);
+    const back = el("button", "btn secondary", "До каталогу");
+    back.type = "button";
+    back.addEventListener("click", renderCatalog);
+    const actions = el("div", "actions");
+    actions.append(start, dict, back);
+    panel.append(actions);
+
+    show(el("div", "kind", "Лексика · Іспит A2"), el("h1", null, "Слова для pista"), panel);
+  }
+
+  function startVocabQuiz(customList) {
+    const source = customList || VOCABULARY;
+    if (!enabledVocabTypes().length) {
+      vocabSettings.types["es-uk"] = true;
+    }
+    vocabSession = {
+      questions: [],
+      currentIndex: 0,
+      correctCount: 0,
+      streak: 0,
+      bestStreak: 0,
+      mistakes: [],
+      answered: false,
+      isMistakes: Boolean(customList),
+    };
+    vocabSession.questions = buildVocabQuestions(source);
+    if (!vocabSession.questions.length) {
+      renderVocabSetup();
+      return;
+    }
+    view = "vocab-quiz";
+    renderVocabQuestion();
+  }
+
+  function startVocabMistakes() {
+    if (!vocabSession || !vocabSession.mistakes.length) return;
+    const seen = new Set();
+    const words = [];
+    vocabSession.mistakes.forEach((m) => {
+      if (!seen.has(m.word.es)) {
+        seen.add(m.word.es);
+        words.push(m.word);
+      }
+    });
+    startVocabQuiz(words);
+  }
+
+  function attachVocabKeys(handlers) {
+    detachVocabKeys();
+    vocabKeyHandler = (e) => {
+      if (view !== "vocab-quiz" || !vocabSession) return;
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA") {
+        if (e.key === "Enter" && handlers.onEnterInInput) {
+          e.preventDefault();
+          handlers.onEnterInInput();
+        }
+        return;
+      }
+      if (["1", "2", "3", "4"].includes(e.key) && !vocabSession.answered && handlers.onPick) {
+        handlers.onPick(parseInt(e.key, 10) - 1);
+      } else if (e.key === "Enter" && vocabSession.answered && handlers.onNext) {
+        e.preventDefault();
+        handlers.onNext();
+      } else if (e.key.toLowerCase() === "r" && handlers.onSpeak) {
+        e.preventDefault();
+        handlers.onSpeak();
+      }
+    };
+    document.addEventListener("keydown", vocabKeyHandler);
+  }
+
+  function typeLabel(type) {
+    const found = VOCAB_TYPES.find((t) => t.id === type);
+    return found ? found.title : type;
+  }
+
+  function renderVocabQuestion() {
+    const q = vocabSession.questions[vocabSession.currentIndex];
+    vocabSession.answered = false;
+    applyVocabSpeechRate();
+
+    const bar = el("div", "progress");
+    const fill = el("div");
+    fill.style.width = (vocabSession.currentIndex / vocabSession.questions.length) * 100 + "%";
+    bar.append(fill);
+
+    const meta = el("div", "vocab-meta");
+    meta.append(
+      el("span", null, "Питання " + (vocabSession.currentIndex + 1) + "/" + vocabSession.questions.length),
+      el("span", "ok-stat", "✓ " + vocabSession.correctCount),
+      el("span", "streak-stat", "Серія " + vocabSession.streak)
+    );
+
+    const panel = el("div", "panel");
+    panel.append(el("div", "kind", typeLabel(q.type)));
+
+    const promptRow = el("div", "vocab-prompt");
+    const promptMain = el("div", "vocab-prompt-main");
+    const promptWord = el("div", "question phrase-text");
+    const pronWrap = el("div", "vocab-pron");
+    const showPronBtn = el("button", "linkish", "Показати вимову");
+    showPronBtn.type = "button";
+    const pronText = el("div", "pron-pill");
+    pronText.hidden = true;
+    pronText.append(el("span", null, "Вимова: "), el("strong", null, q.word.pron));
+    showPronBtn.addEventListener("click", () => {
+      showPronBtn.hidden = true;
+      pronText.hidden = false;
+    });
+    pronWrap.append(showPronBtn, pronText);
+
+    if (q.type === "listen-uk") {
+      promptWord.textContent = "▶ Прослухайте слово";
+      promptWord.classList.add("listen-prompt");
+      pronWrap.hidden = true;
+    } else if (q.type === "es-uk") {
+      promptWord.textContent = q.word.es;
+    } else {
+      promptWord.textContent = q.word.uk;
+      pronWrap.hidden = true;
+    }
+    promptMain.append(promptWord, pronWrap);
+
+    const speakBtn = toolButton(ICON_SPEAK, "Прослухати");
+    speakBtn.hidden = !canSpeak();
+    speakButtons.add(speakBtn);
+    const doSpeak = () => speakSpanish(q.word.es);
+    speakBtn.addEventListener("click", doSpeak);
+    if (q.type === "uk-es" || q.type === "type-es") speakBtn.hidden = true;
+    promptRow.append(promptMain, speakBtn);
+    panel.append(promptRow);
+
+    const feedback = el("div", "feedback");
+    feedback.hidden = true;
+    const footer = el("div", "vocab-footer");
+    footer.hidden = true;
+    const nextBtn = el("button", "btn", "Далі");
+    nextBtn.type = "button";
+    const goNext = () => {
+      if (!vocabSession.answered) return;
+      if (vocabSession.currentIndex < vocabSession.questions.length - 1) {
+        vocabSession.currentIndex++;
+        renderVocabQuestion();
+      } else {
+        renderVocabResults();
+      }
+    };
+    nextBtn.addEventListener("click", goNext);
+    footer.append(feedback, nextBtn);
+
+    const unknownBtn = el("button", "btn secondary unknown-btn", "Я не знаю цього слова");
+    unknownBtn.type = "button";
+
+    const revealAnswer = (ok, detail) => {
+      if (vocabSession.answered) return;
+      vocabSession.answered = true;
+      unknownBtn.hidden = true;
+      showPronBtn.hidden = true;
+      pronText.hidden = false;
+      pronWrap.hidden = false;
+      if (q.type === "listen-uk") promptWord.textContent = q.word.es;
+      if (q.type === "uk-es" || q.type === "type-es") speakBtn.hidden = !canSpeak();
+
+      if (ok) {
+        vocabSession.correctCount++;
+        vocabSession.streak++;
+        if (vocabSession.streak > vocabSession.bestStreak) vocabSession.bestStreak = vocabSession.streak;
+        feedback.className = "feedback ok";
+        feedback.textContent = "Правильно!";
+      } else {
+        vocabSession.streak = 0;
+        vocabSession.mistakes.push({ word: q.word, detail: detail || "" });
+        feedback.className = "feedback bad";
+        feedback.textContent = "Правильно: " + q.word.es + " — " + q.word.uk;
+      }
+      feedback.hidden = false;
+      footer.hidden = false;
+      const last = vocabSession.currentIndex === vocabSession.questions.length - 1;
+      nextBtn.textContent = last ? "Завершити тест" : "Далі";
+      if (vocabSettings.autoPlay || !ok) speakSpanish(q.word.es);
+      nextBtn.focus();
+    };
+
+    let onPick = null;
+    let onEnterInInput = null;
+
+    if (q.type === "type-es") {
+      const form = el("div", "type-form");
+      const input = el("input", "type-input");
+      input.type = "text";
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.placeholder = "Введіть іспанською…";
+      const submit = el("button", "btn", "Перевірити");
+      submit.type = "button";
+      const lockType = () => {
+        input.disabled = true;
+        submit.disabled = true;
+      };
+      const check = () => {
+        if (vocabSession.answered) return;
+        const typed = input.value;
+        lockType();
+        revealAnswer(matchesEsAnswer(typed, q.word.es), typed);
+      };
+      submit.addEventListener("click", check);
+      onEnterInInput = check;
+      unknownBtn.addEventListener("click", () => {
+        if (vocabSession.answered) return;
+        lockType();
+        revealAnswer(false, "unknown");
+      });
+      form.append(input, submit);
+      panel.append(form, unknownBtn, footer);
+      show(
+        el("div", "kind", (vocabSession.isMistakes ? "Робота над помилками · " : "") + "Лексика"),
+        meta,
+        bar,
+        panel
+      );
+      input.focus();
+    } else {
+      const list = el("div", "options");
+      const buttons = [];
+      q.options.forEach((opt, idx) => {
+        const label = q.type === "uk-es" ? opt.es : opt.uk;
+        const btn = el("button", "opt");
+        btn.type = "button";
+        const num = el("span", "opt-num", String(idx + 1));
+        const text = el("span", "opt-text", label);
+        btn.append(num, text);
+        if (q.type === "uk-es") {
+          const optSpeak = toolButton(ICON_SPEAK, "Прослухати варіант");
+          optSpeak.hidden = !canSpeak();
+          speakButtons.add(optSpeak);
+          optSpeak.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            speakSpanish(opt.es);
+          });
+          const row = el("div", "opt-row");
+          row.append(btn, optSpeak);
+          list.append(row);
+        } else {
+          list.append(btn);
+        }
+        btn.addEventListener("click", () => {
+          if (vocabSession.answered) return;
+          const ok = opt.es === q.word.es;
+          buttons.forEach((b, i) => {
+            b.disabled = true;
+            if (q.options[i].es === q.word.es) b.classList.add("correct");
+            else if (i === idx && !ok) b.classList.add("wrong");
+            else b.classList.add("dim");
+          });
+          revealAnswer(ok, label);
+        });
+        buttons.push(btn);
+      });
+      onPick = (idx) => {
+        if (idx >= 0 && idx < buttons.length) buttons[idx].click();
+      };
+      unknownBtn.addEventListener("click", () => {
+        if (vocabSession.answered) return;
+        buttons.forEach((b, i) => {
+          b.disabled = true;
+          if (q.options[i].es === q.word.es) b.classList.add("correct");
+          else b.classList.add("dim");
+        });
+        revealAnswer(false, "unknown");
+      });
+      panel.append(list, unknownBtn, footer);
+      show(
+        el("div", "kind", (vocabSession.isMistakes ? "Робота над помилками · " : "") + "Лексика"),
+        meta,
+        bar,
+        panel
+      );
+    }
+
+    attachVocabKeys({ onPick, onNext: goNext, onSpeak: doSpeak, onEnterInInput });
+
+    if (vocabSettings.autoPlay && (q.type === "es-uk" || q.type === "listen-uk")) {
+      speakSpanish(q.word.es);
+    }
+  }
+
+  function renderVocabResults() {
+    detachVocabKeys();
+    view = "vocab-results";
+    playbackRate = 1;
+    const total = vocabSession.questions.length;
+    const score = vocabSession.correctCount;
+    Progress.recordLesson(VOCAB_KEY, score);
+    const pct = total ? Math.round((score / total) * 100) : 0;
+
+    const panel = el("div", "panel");
+    panel.append(el("div", "kind", "Результат"));
+    panel.append(el("div", "big", score + " з " + total));
+    panel.append(el("p", null, "Точність: " + pct + "% · Найкраща серія: " + vocabSession.bestStreak));
+
+    if (vocabSession.mistakes.length) {
+      panel.append(el("h2", "vocab-heading", "Слова з помилками (" + vocabSession.mistakes.length + ")"));
+      const list = el("div", "dict-list");
+      const seen = new Set();
+      vocabSession.mistakes.forEach(({ word }) => {
+        if (seen.has(word.es)) return;
+        seen.add(word.es);
+        const card = el("div", "dict-card");
+        const info = el("div");
+        info.append(el("div", "dict-es", word.es));
+        info.append(el("div", "dict-pron", word.pron));
+        info.append(el("div", "dict-uk", word.uk));
+        const play = toolButton(ICON_SPEAK, "Прослухати");
+        play.hidden = !canSpeak();
+        speakButtons.add(play);
+        play.addEventListener("click", () => speakSpanish(word.es));
+        card.append(info, play);
+        list.append(card);
+      });
+      panel.append(list);
+    }
+
+    const actions = el("div", "actions");
+    if (vocabSession.mistakes.length) {
+      const retry = el("button", "btn", "Робота над помилками");
+      retry.type = "button";
+      retry.addEventListener("click", startVocabMistakes);
+      actions.append(retry);
+    }
+    const again = el("button", "btn secondary", "Новий тест");
+    again.type = "button";
+    again.addEventListener("click", () => startVocabQuiz());
+    const setup = el("button", "btn secondary", "До налаштувань");
+    setup.type = "button";
+    setup.addEventListener("click", renderVocabSetup);
+    const home = el("button", "btn secondary", "До каталогу");
+    home.type = "button";
+    home.addEventListener("click", renderCatalog);
+    actions.append(again, setup, home);
+    panel.append(actions);
+
+    show(el("h1", null, "Тест завершено"), panel);
+  }
+
+  function renderVocabDictionary() {
+    detachVocabKeys();
+    view = "vocab-dict";
+    playbackRate = vocabSettings.slowSpeech ? 0.75 : 1;
+
+    const panel = el("div", "panel");
+    panel.append(el("h2", "vocab-heading", "Словник усіх слів"));
+    panel.append(el("p", "muted", "Натисніть динамік, щоб прослухати іспанську вимову."));
+
+    const search = el("input", "search-input");
+    search.type = "search";
+    search.placeholder = "Пошук іспанською або українською…";
+    const count = el("div", "muted dict-count");
+    const list = el("div", "dict-list");
+
+    const paint = () => {
+      const q = search.value.trim().toLowerCase();
+      list.replaceChildren();
+      const filtered = VOCABULARY.filter((w) =>
+        !q ||
+        w.es.toLowerCase().includes(q) ||
+        w.uk.toLowerCase().includes(q) ||
+        w.pron.toLowerCase().includes(q)
+      );
+      count.textContent = "Показано слів: " + filtered.length;
+      if (!filtered.length) {
+        list.append(el("p", "muted", "Нічого не знайдено."));
+        return;
+      }
+      filtered.forEach((word) => {
+        const card = el("div", "dict-card");
+        const info = el("div");
+        info.append(el("div", "dict-es", word.es));
+        info.append(el("div", "dict-pron", word.pron));
+        info.append(el("div", "dict-uk", word.uk));
+        const play = toolButton(ICON_SPEAK, "Прослухати");
+        play.hidden = !canSpeak();
+        speakButtons.add(play);
+        play.addEventListener("click", () => {
+          applyVocabSpeechRate();
+          speakSpanish(word.es);
+        });
+        card.append(info, play);
+        list.append(card);
+      });
+    };
+    search.addEventListener("input", paint);
+    paint();
+
+    const back = el("button", "btn secondary", "Назад до налаштувань");
+    back.type = "button";
+    back.addEventListener("click", renderVocabSetup);
+    const actions = el("div", "actions");
+    actions.append(back);
+
+    panel.append(search, count, list, actions);
+    show(el("div", "kind", "Лексика · Іспит A2"), el("h1", null, "Словник"), panel);
+    search.focus();
+  }
+
   document.getElementById("home-link").addEventListener("click", (event) => {
     event.preventDefault();
+    detachVocabKeys();
     renderCatalog();
   });
 
