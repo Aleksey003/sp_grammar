@@ -254,31 +254,21 @@
     return t.split("/").map((p) => p.trim()).filter(Boolean).includes(n);
   }
 
+  function setTopNav(section) {
+    const grammarBtn = document.getElementById("nav-grammar");
+    const vocabBtn = document.getElementById("nav-vocab");
+    if (!grammarBtn || !vocabBtn) return;
+    grammarBtn.classList.toggle("active", section === "grammar");
+    vocabBtn.classList.toggle("active", section === "vocab");
+  }
+
   function renderCatalog() {
     session = null;
     vocabSession = null;
     view = "catalog";
     playbackRate = 1;
-    const nodes = [];
-
-    nodes.push(el("h1", null, "Лексика"));
-    const vocabGrid = el("div", "grid");
-    const vocabCard = el("button", "card");
-    vocabCard.type = "button";
-    vocabCard.append(el("div", "num", "Іспит A2"));
-    vocabCard.append(el("div", "name", "Слова для pista"));
-    const vocabScore = el("div", "score", "Слів: " + VOCABULARY.length + " · Тест і словник");
-    const vocabBest = Progress.getBest(VOCAB_KEY);
-    if (vocabBest !== undefined) {
-      vocabScore.textContent = "Найкращий результат: " + vocabBest + " · Слів: " + VOCABULARY.length;
-      vocabCard.classList.add("done");
-    }
-    vocabCard.append(vocabScore);
-    vocabCard.addEventListener("click", renderVocabSetup);
-    vocabGrid.append(vocabCard);
-    nodes.push(vocabGrid);
-
-    nodes.push(el("h1", null, "Граматика"));
+    setTopNav("grammar");
+    const nodes = [el("h1", null, "Граматика")];
     Object.keys(LEVELS).forEach((key) => {
       nodes.push(el("h2", null, LEVELS[key]));
       const grid = el("div", "grid");
@@ -305,6 +295,7 @@
 
   function renderIntro(index) {
     view = "other";
+    setTopNav("grammar");
     const lesson = LESSONS[index];
     const rule = el("div", "panel rule");
     rule.append(el("strong", null, "Правило"));
@@ -377,6 +368,7 @@
 
   function startLesson(index) {
     view = "other";
+    setTopNav("grammar");
     session = { index, step: 0, score: 0 };
     renderExercise();
   }
@@ -488,6 +480,7 @@
   function renderResult() {
     const { index, score } = session;
     const lesson = LESSONS[index];
+    setTopNav("grammar");
     Progress.recordLesson(index, score);
 
     const panel = el("div", "panel");
@@ -548,6 +541,7 @@
     vocabSession = null;
     view = "vocab-setup";
     playbackRate = 1;
+    setTopNav("vocab");
 
     const panel = el("div", "panel");
     panel.append(el("h2", "vocab-heading", "Налаштування тесту лексики"));
@@ -617,6 +611,7 @@
   }
 
   function startVocabQuiz(customList) {
+    setTopNav("vocab");
     const source = customList || VOCABULARY;
     if (!enabledVocabTypes().length) {
       vocabSettings.types["es-uk"] = true;
@@ -897,6 +892,7 @@
     detachVocabKeys();
     view = "vocab-results";
     playbackRate = 1;
+    setTopNav("vocab");
     const total = vocabSession.questions.length;
     const score = vocabSession.correctCount;
     Progress.recordLesson(VOCAB_KEY, score);
@@ -955,6 +951,7 @@
     detachVocabKeys();
     view = "vocab-dict";
     playbackRate = vocabSettings.slowSpeech ? 0.75 : 1;
+    setTopNav("vocab");
 
     const panel = el("div", "panel");
     panel.append(el("h2", "vocab-heading", "Словник усіх слів"));
@@ -1015,6 +1012,16 @@
     event.preventDefault();
     detachVocabKeys();
     renderCatalog();
+  });
+
+  document.getElementById("nav-grammar").addEventListener("click", () => {
+    detachVocabKeys();
+    renderCatalog();
+  });
+
+  document.getElementById("nav-vocab").addEventListener("click", () => {
+    detachVocabKeys();
+    renderVocabSetup();
   });
 
   // Зміна з іншого пристрою оновлює каталог, якщо він відкритий.
