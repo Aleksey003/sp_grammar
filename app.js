@@ -230,6 +230,9 @@
         if (e.key === "Enter" && handlers.onEnterInInput) {
           e.preventDefault();
           handlers.onEnterInInput();
+        } else if (e.key === "Escape" && handlers.onUnknown) {
+          e.preventDefault();
+          handlers.onUnknown();
         }
         return;
       }
@@ -242,6 +245,9 @@
       } else if (e.key.toLowerCase() === "r" && handlers.onSpeak) {
         e.preventDefault();
         handlers.onSpeak();
+      } else if (e.key === "Escape" && handlers.onUnknown) {
+        e.preventDefault();
+        handlers.onUnknown();
       }
     };
     document.addEventListener("keydown", quizKeyHandler);
@@ -821,6 +827,9 @@
 
     const unknownBtn = el("button", "btn secondary unknown-btn", "Я не знаю цього слова");
     unknownBtn.type = "button";
+    const unknownKbd = kbd("Esc");
+    unknownKbd.className = "btn-kbd";
+    unknownBtn.append(document.createTextNode(" "), unknownKbd);
 
     const revealAnswer = (ok, detail) => {
       if (vocabSession.answered) return;
@@ -855,10 +864,11 @@
 
     let onPick = null;
     let onEnterInInput = null;
+    let onUnknown = null;
     const legend = hotkeyLegend(
       q.type === "type-es"
-        ? [["Enter", "перевірити / далі"], ["R", "прослухати"]]
-        : [["1-4", "вибір"], ["R", "прослухати"], ["Enter", "далі"]]
+        ? [["Enter", "перевірити / далі"], ["Esc", "не знаю"], ["R", "прослухати"]]
+        : [["1-4", "вибір"], ["Esc", "не знаю"], ["R", "прослухати"], ["Enter", "далі"]]
     );
 
     if (q.type === "type-es") {
@@ -885,11 +895,12 @@
         if (vocabSession.answered) goNext();
         else check();
       };
-      unknownBtn.addEventListener("click", () => {
+      onUnknown = () => {
         if (vocabSession.answered) return;
         lockType();
         revealAnswer(false, "unknown");
-      });
+      };
+      unknownBtn.addEventListener("click", onUnknown);
       form.append(input, submit);
       panel.append(form, unknownBtn, footer, legend);
       show(
@@ -938,7 +949,7 @@
         if (vocabSession.answered) return;
         if (idx >= 0 && idx < buttons.length) buttons[idx].click();
       };
-      unknownBtn.addEventListener("click", () => {
+      onUnknown = () => {
         if (vocabSession.answered) return;
         buttons.forEach((b, i) => {
           b.disabled = true;
@@ -946,7 +957,8 @@
           else b.classList.add("dim");
         });
         revealAnswer(false, "unknown");
-      });
+      };
+      unknownBtn.addEventListener("click", onUnknown);
       panel.append(list, unknownBtn, footer, legend);
       show(
         el("div", "kind", (vocabSession.isMistakes ? "Робота над помилками · " : "") + "Лексика"),
@@ -963,6 +975,7 @@
       },
       onSpeak: doSpeak,
       onEnterInInput,
+      onUnknown,
     });
 
     if (vocabSettings.autoPlay && (q.type === "es-uk" || q.type === "listen-uk")) {
