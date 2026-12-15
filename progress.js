@@ -115,6 +115,31 @@
     vocabWordsByStatus(status) {
       return Object.keys(state.vocabWords).filter((es) => statusOf(state.vocabWords[es]) === status);
     },
+    resetVocabWords(ess) {
+      let n = 0;
+      (ess || []).forEach((es) => {
+        const k = String(es);
+        if (state.vocabWords[k]) {
+          delete state.vocabWords[k];
+          n++;
+        }
+      });
+      if (n) touch();
+      return n;
+    },
+    resetVocabByStatus(status) {
+      if (status === "new") return 0;
+      const keys = Object.keys(state.vocabWords).filter((es) => statusOf(state.vocabWords[es]) === status);
+      keys.forEach((k) => delete state.vocabWords[k]);
+      if (keys.length) touch();
+      return keys.length;
+    },
+    resetAllVocabWords() {
+      const n = Object.keys(state.vocabWords).length;
+      state.vocabWords = {};
+      if (n) touch();
+      return n;
+    },
     // Ключі вправ, де остання відповідь хибна. Дані для майбутнього режиму повторення.
     mistakes() {
       return Object.keys(state.answers).filter((k) => !state.answers[k].ok);

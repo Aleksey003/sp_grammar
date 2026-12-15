@@ -289,6 +289,48 @@
     autoPlay: true,
   };
   let vocabSession = null;
+  let vocabNotice = "";
+
+  function vocabQuizPool() {
+    return VOCABULARY.filter((w) => Progress.vocabStatus(w.es) !== "learned");
+  }
+
+  function appendVocabResetControls(panel, options) {
+    options = options || {};
+    panel.append(el("div", "field-label", "Скинути прогрес"));
+    const row = el("div", "chip-row");
+    const addBtn = (label, confirmText, run) => {
+      const btn = el("button", "chip chip-reset", label);
+      btn.type = "button";
+      btn.addEventListener("click", () => {
+        if (!confirm(confirmText)) return;
+        const n = run();
+        vocabNotice = n ? "Скинуто записів: " + n : "Немає записів для скидання.";
+        if (options.onDone) options.onDone();
+        else renderVocabSetup();
+      });
+      row.append(btn);
+    };
+    addBtn(
+      "На стадії",
+      "Скинути прогрес для всіх слів «На стадії»?",
+      () => Progress.resetVocabByStatus("learning")
+    );
+    addBtn(
+      "Вивчені",
+      "Скинути прогрес для всіх вивчених слів?",
+      () => Progress.resetVocabByStatus("learned")
+    );
+    if (options.getShownWords) {
+      addBtn(
+        "Показані зараз",
+        "Скинути прогрес для слів у поточному списку?",
+        () => Progress.resetVocabWords(options.getShownWords())
+      );
+    }
+    addBtn("Усі слова", "Скинути весь прогрес вивчення?", () => Progress.resetAllVocabWords());
+    panel.append(row);
+  }
 
   function applyVocabSpeechRate() {
     playbackRate = vocabSettings.slowSpeech ? 0.75 : 1;
@@ -640,9 +682,17 @@
     playbackRate = 1;
     setTopNav("vocab");
 
+    const quizPoolSize = vocabQuizPool().length;
     const panel = el("div", "panel");
     panel.append(el("h2", "vocab-heading", "Налаштування тесту лексики"));
+    if (vocabNotice) {
+      panel.append(el("p", "vocab-notice", vocabNotice));
+      vocabNotice = "";
+    }
     panel.append(el("p", "muted", "Оберіть типи вправ, кількість питань і параметри озвучення."));
+    panel.append(
+      el("p", "muted", "Тест не включає вивчені слова. Доступно для тесту: " + quizPoolSize + ".")
+    );
 
     panel.append(el("div", "field-label", "Типи вправ"));
     const typeGrid = el("div", "choice-grid");
@@ -665,7 +715,11 @@
     panel.append(el("div", "field-label", "Кількість питань"));
     const countRow = el("div", "chip-row");
     [10, 20, 50, "all"].forEach((n) => {
-      const btn = el("button", "chip" + (vocabSettings.count === n ? " active" : ""), n === "all" ? "Усі (" + VOCABULARY.length + ")" : String(n));
+      const btn = el(
+        "button",
+        "chip" + (vocabSettings.count === n ? " active" : ""),
+        n === "all" ? "Усі (" + quizPoolSize + ")" : String(n)
+      );
       btn.type = "button";
       btn.addEventListener("click", () => {
         vocabSettings.count = n;
@@ -691,6 +745,8 @@
     toggles.append(slowLabel, autoLabel);
     panel.append(toggles);
 
+    appendVocabResetControls(panel);
+
     const start = el("button", "btn", "Почати тест");
     start.type = "button";
     start.addEventListener("click", () => startVocabQuiz());
@@ -709,7 +765,7 @@
 
   function startVocabQuiz(customList) {
     setTopNav("vocab");
-    const source = customList || VOCABULARY;
+    const source = customList || vocabQuizPool();
     if (!enabledVocabTypes().length) {
       vocabSettings.types["es-uk"] = true;
     }
@@ -725,6 +781,9 @@
     };
     vocabSession.questions = buildVocabQuestions(source);
     if (!vocabSession.questions.length) {
+      vocabNotice = customList
+        ? "Немає слів для цього тесту."
+        : "Усі слова вже вивчені. Скиньте прогрес, якщо хочете їх повторити.";
       renderVocabSetup();
       return;
     }
@@ -1061,6 +1120,10 @@
 
     const panel = el("div", "panel");
     panel.append(el("h2", "vocab-heading", "Словник усіх слів"));
+    if (vocabNotice) {
+      panel.append(el("p", "vocab-notice", vocabNotice));
+      vocabNotice = "";
+    }
     panel.append(el("p", "muted", "Натисніть динамік, щоб прослухати іспанську вимову."));
 
     panel.append(el("div", "field-label", "Статус вивчення"));
@@ -1084,6 +1147,27 @@
     search.placeholder = "Пошук іспанською або українською…";
     const count = el("div", "muted dict-count");
     const list = el("div", "dict-list");
+
+    function wordsMatchingView() {
+      const q = search.value.trim().toLowerCase();
+      return VOCABULARY.filter((w) => {
+        if (
+          q &&
+          !w.es.toLowerCase().includes(q) &&
+          !w.uk.toLowerCase().includes(q) &&
+          !w.pron.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        const status = Progress.vocabStatus(w.es);
+        return statusFilter === "all" || status === statusFilter;
+      });
+    }
+
+    appendVocabResetControls(panel, {
+      getShownWords: () => wordsMatchingView().map((w) => w.es),
+      onDone: () => paint(),
+    });
 
     const paint = () => {
       const q = search.value.trim().toLowerCase();

@@ -255,6 +255,9 @@ ul.compare {
   cursor: pointer;
 }
 .chip.active { border-color: var(--accent); background: #fff6f0; color: var(--accent); }
+.chip-reset { border-color: #e4c8c8; color: #a44; }
+.chip-reset:hover { background: #fff5f5; }
+.vocab-notice { margin: 0 0 12px; color: var(--ok); font-weight: 600; }
 .toggle-grid { display: grid; gap: 8px; margin-top: 16px; }
 .toggle {
   display: flex;
