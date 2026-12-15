@@ -442,6 +442,7 @@ kbd, .btn-kbd {
   margin-top: 8px;
   font-style: italic;
 }
+.vocab-ctx { margin: 0 0 14px; padding: 0 2px; }
 .dict-status {
   display: inline-block;
   margin-top: 8px;

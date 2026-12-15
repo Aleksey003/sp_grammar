@@ -864,6 +864,9 @@
     if (q.type === "uk-es" || q.type === "type-es") speakBtn.hidden = true;
     promptRow.append(promptMain, speakBtn);
     panel.append(promptRow);
+    if (q.word.ctx) {
+      panel.append(el("div", "dict-ctx vocab-ctx", q.word.ctx));
+    }
 
     const feedback = el("div", "feedback");
     feedback.hidden = true;
@@ -1127,7 +1130,7 @@
       panel.append(el("p", "vocab-notice", vocabNotice));
       vocabNotice = "";
     }
-    panel.append(el("p", "muted", "Натисніть динамік, щоб прослухати іспанську вимову."));
+    panel.append(el("p", "muted", "Натисніть динамік, щоб прослухати іспанську вимову. Під перекладом — уривок з відео (контекст)."));
 
     panel.append(el("div", "field-label", "Статус вивчення"));
     const filterRow = el("div", "chip-row");
