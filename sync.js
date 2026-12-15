@@ -61,9 +61,21 @@ function start() {
       await runTransaction(db, async (tx) => {
         const snap = await tx.get(ref);
         const remote = snap.exists() ? snap.data() : null;
-        if (remote) progress.merge({ best: remote.best, answers: remote.answers, updatedAt: remote.updatedAt });
+        if (remote) {
+          progress.merge({
+            best: remote.best,
+            answers: remote.answers,
+            vocabWords: remote.vocabWords,
+            updatedAt: remote.updatedAt,
+          });
+        }
         const local = progress.snapshot();
-        tx.set(ref, { best: local.best, answers: local.answers, updatedAt: local.updatedAt });
+        tx.set(ref, {
+          best: local.best,
+          answers: local.answers,
+          vocabWords: local.vocabWords || {},
+          updatedAt: local.updatedAt,
+        });
       });
       setStatus("Синхронізовано");
     } catch (err) {
@@ -85,7 +97,14 @@ function start() {
       (snap) => {
         if (snap.metadata.hasPendingWrites) return;
         const remote = snap.exists() ? snap.data() : null;
-        if (remote) progress.merge({ best: remote.best, answers: remote.answers, updatedAt: remote.updatedAt });
+        if (remote) {
+          progress.merge({
+            best: remote.best,
+            answers: remote.answers,
+            vocabWords: remote.vocabWords,
+            updatedAt: remote.updatedAt,
+          });
+        }
         // Перший знімок: відправляємо локальні дані, яких ще немає в хмарі.
         if (first) {
           first = false;

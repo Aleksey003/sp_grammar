@@ -841,6 +841,8 @@
       if (q.type === "listen-uk") promptWord.textContent = q.word.es;
       if (q.type === "uk-es" || q.type === "type-es") speakBtn.hidden = !canSpeak();
 
+      Progress.recordVocabWord(q.word.es, ok);
+
       if (ok) {
         vocabSession.correctCount++;
         vocabSession.streak++;
@@ -1048,9 +1050,34 @@
     playbackRate = vocabSettings.slowSpeech ? 0.75 : 1;
     setTopNav("vocab");
 
+    const STATUS_FILTERS = [
+      { id: "all", label: "Усі" },
+      { id: "new", label: "Нові" },
+      { id: "learning", label: "На стадії" },
+      { id: "learned", label: "Вивчені" },
+    ];
+    const STATUS_LABELS = { new: "Нове", learning: "На стадії", learned: "Вивчене" };
+    let statusFilter = "all";
+
     const panel = el("div", "panel");
     panel.append(el("h2", "vocab-heading", "Словник усіх слів"));
     panel.append(el("p", "muted", "Натисніть динамік, щоб прослухати іспанську вимову."));
+
+    panel.append(el("div", "field-label", "Статус вивчення"));
+    const filterRow = el("div", "chip-row");
+    const filterButtons = [];
+    STATUS_FILTERS.forEach((item) => {
+      const btn = el("button", "chip" + (statusFilter === item.id ? " active" : ""), item.label);
+      btn.type = "button";
+      btn.addEventListener("click", () => {
+        statusFilter = item.id;
+        filterButtons.forEach((b) => b.classList.toggle("active", b === btn));
+        paint();
+      });
+      filterButtons.push(btn);
+      filterRow.append(btn);
+    });
+    panel.append(filterRow);
 
     const search = el("input", "search-input");
     search.type = "search";
@@ -1061,23 +1088,41 @@
     const paint = () => {
       const q = search.value.trim().toLowerCase();
       list.replaceChildren();
-      const filtered = VOCABULARY.filter((w) =>
-        !q ||
-        w.es.toLowerCase().includes(q) ||
-        w.uk.toLowerCase().includes(q) ||
-        w.pron.toLowerCase().includes(q)
-      );
-      count.textContent = "Показано слів: " + filtered.length;
+      let newCount = 0;
+      let learningCount = 0;
+      let learnedCount = 0;
+      const filtered = VOCABULARY.filter((w) => {
+        if (
+          q &&
+          !w.es.toLowerCase().includes(q) &&
+          !w.uk.toLowerCase().includes(q) &&
+          !w.pron.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        const status = Progress.vocabStatus(w.es);
+        if (status === "new") newCount++;
+        else if (status === "learning") learningCount++;
+        else learnedCount++;
+        return statusFilter === "all" || status === statusFilter;
+      });
+      count.textContent =
+        "Показано слів: " + filtered.length +
+        " · Нові: " + newCount +
+        " · На стадії: " + learningCount +
+        " · Вивчені: " + learnedCount;
       if (!filtered.length) {
         list.append(el("p", "muted", "Нічого не знайдено."));
         return;
       }
       filtered.forEach((word) => {
+        const status = Progress.vocabStatus(word.es);
         const card = el("div", "dict-card");
         const info = el("div");
         info.append(el("div", "dict-es", word.es));
         info.append(el("div", "dict-pron", word.pron));
         info.append(el("div", "dict-uk", word.uk));
+        info.append(el("div", "dict-status " + status, STATUS_LABELS[status]));
         const play = toolButton(ICON_SPEAK, "Прослухати");
         play.hidden = !canSpeak();
         speakButtons.add(play);

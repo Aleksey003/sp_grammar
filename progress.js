@@ -2,19 +2,25 @@
 // sync.js зливає ці дані з хмарою через merge() і snapshot().
 (function () {
   const KEY = "sp_grammar_progress_v1";
+  const LEARNED_STREAK = 3;
   const listeners = new Set();
 
   let state = load();
 
   function empty() {
-    return { best: {}, answers: {}, updatedAt: 0 };
+    return { best: {}, answers: {}, vocabWords: {}, updatedAt: 0 };
   }
 
   function load() {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY));
       if (raw && typeof raw === "object") {
-        return { best: raw.best || {}, answers: raw.answers || {}, updatedAt: raw.updatedAt || 0 };
+        return {
+          best: raw.best || {},
+          answers: raw.answers || {},
+          vocabWords: raw.vocabWords || {},
+          updatedAt: raw.updatedAt || 0,
+        };
       }
     } catch (err) {
       // Пошкоджені дані ігноруємо.
@@ -40,7 +46,13 @@
     emit(true);
   }
 
-  // Правило злиття: для best береться максимум, для answers запис із новішим ts.
+  function statusOf(entry) {
+    if (!entry) return "new";
+    if ((entry.streak || 0) >= LEARNED_STREAK) return "learned";
+    return "learning";
+  }
+
+  // Правило злиття: для best береться максимум, для answers і vocabWords запис із новішим ts.
   // Результат не залежить від порядку злиття, тому його безпечно виконувати на кожному пристрої.
   function mergeStates(a, b) {
     const out = empty();
@@ -52,6 +64,10 @@
         const cur = out.answers[k];
         if (!cur || (src.answers[k].ts || 0) > (cur.ts || 0)) out.answers[k] = src.answers[k];
       });
+      Object.keys(src.vocabWords || {}).forEach((k) => {
+        const cur = out.vocabWords[k];
+        if (!cur || (src.vocabWords[k].ts || 0) > (cur.ts || 0)) out.vocabWords[k] = src.vocabWords[k];
+      });
     });
     out.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
     return out;
@@ -59,7 +75,8 @@
 
   function same(a, b) {
     return JSON.stringify(a.best) === JSON.stringify(b.best) &&
-      JSON.stringify(a.answers) === JSON.stringify(b.answers);
+      JSON.stringify(a.answers) === JSON.stringify(b.answers) &&
+      JSON.stringify(a.vocabWords) === JSON.stringify(b.vocabWords);
   }
 
   window.Progress = {
@@ -75,6 +92,28 @@
         state.best[lesson] = score;
         touch();
       }
+    },
+    recordVocabWord(es, ok) {
+      const key = String(es);
+      const prev = state.vocabWords[key] || { streak: 0, seen: 0, ok: 0, ts: 0 };
+      const correct = Boolean(ok);
+      state.vocabWords[key] = {
+        streak: correct ? (prev.streak || 0) + 1 : 0,
+        seen: (prev.seen || 0) + 1,
+        ok: (prev.ok || 0) + (correct ? 1 : 0),
+        ts: Date.now(),
+      };
+      touch();
+    },
+    getVocabWord(es) {
+      const entry = state.vocabWords[String(es)];
+      return entry ? JSON.parse(JSON.stringify(entry)) : null;
+    },
+    vocabStatus(es) {
+      return statusOf(state.vocabWords[String(es)]);
+    },
+    vocabWordsByStatus(status) {
+      return Object.keys(state.vocabWords).filter((es) => statusOf(state.vocabWords[es]) === status);
     },
     // Ключі вправ, де остання відповідь хибна. Дані для майбутнього режиму повторення.
     mistakes() {
