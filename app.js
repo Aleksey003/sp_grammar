@@ -289,7 +289,31 @@
     autoPlay: true,
   };
   let vocabSession = null;
+  let reviewSession = null;
+  let reviewTimerId = null;
   let vocabNotice = "";
+
+  const SRS = window.VocabSrs;
+
+  function clearReviewTimer() {
+    if (reviewTimerId !== null) {
+      clearInterval(reviewTimerId);
+      reviewTimerId = null;
+    }
+  }
+
+  function formatReviewWhen(ts) {
+    if (ts === null || ts === undefined) return "";
+    const now = Date.now();
+    const diff = ts - now;
+    if (diff <= 0) return "можна повторити зараз";
+    const min = 60 * 1000;
+    const hour = 60 * min;
+    const day = 24 * hour;
+    if (diff < hour) return "через " + Math.max(1, Math.ceil(diff / min)) + " хв";
+    if (diff < day) return "через " + Math.max(1, Math.ceil(diff / hour)) + " год";
+    return "через " + Math.max(1, Math.ceil(diff / day)) + " д";
+  }
 
   function vocabQuizPool() {
     return VOCABULARY.filter((w) => Progress.vocabStatus(w.es) !== "learned");
@@ -369,8 +393,10 @@
 
   function renderCatalog() {
     detachQuizKeys();
+    clearReviewTimer();
     session = null;
     vocabSession = null;
+    reviewSession = null;
     view = "catalog";
     playbackRate = 1;
     setTopNav("grammar");
@@ -677,7 +703,9 @@
 
   function renderVocabSetup() {
     detachQuizKeys();
+    clearReviewTimer();
     vocabSession = null;
+    reviewSession = null;
     view = "vocab-setup";
     playbackRate = 1;
     setTopNav("vocab");
@@ -745,6 +773,32 @@
     toggles.append(slowLabel, autoLabel);
     panel.append(toggles);
 
+    const reviewCap = Progress.vocabReviewDailyCap();
+    const reviewDone = Progress.vocabReviewDoneToday();
+    const reviewDue = Progress.vocabDueCount(VOCABULARY);
+    const timerSec = SRS ? SRS.REVIEW_TIMER_SEC : 8;
+    panel.append(el("h2", "vocab-heading", "Повторення"));
+    panel.append(
+      el(
+        "p",
+        "muted",
+        "Інтервальне повторення вивчених слів: 2 варіанти, таймер " +
+          timerSec +
+          " с. Готово сьогодні: " +
+          reviewDone +
+          " / " +
+          reviewCap +
+          " · Доступно зараз: " +
+          reviewDue +
+          "."
+      )
+    );
+    const reviewStart = el("button", "btn", "Почати повторення");
+    reviewStart.type = "button";
+    reviewStart.disabled = reviewDue === 0;
+    reviewStart.addEventListener("click", () => startVocabReview());
+    panel.append(reviewStart);
+
     appendVocabResetControls(panel);
 
     const start = el("button", "btn", "Почати тест");
@@ -763,8 +817,212 @@
     show(el("div", "kind", "Лексика · Іспит A2"), el("h1", null, "Слова для pista"), panel);
   }
 
+  function startVocabReview() {
+    detachQuizKeys();
+    clearReviewTimer();
+    vocabSession = null;
+    setTopNav("vocab");
+    const queue = Progress.vocabDueForReview(VOCABULARY);
+    if (!queue.length) {
+      vocabNotice = "Немає слів для повторення зараз або денний ліміт вичерпано.";
+      renderVocabSetup();
+      return;
+    }
+    reviewSession = {
+      queue,
+      index: 0,
+      microWrong: 0,
+      answered: false,
+      success: 0,
+      onceWrong: 0,
+      failed: 0,
+    };
+    view = "vocab-review";
+    renderVocabReviewQuestion();
+  }
+
+  function finishReviewWord(outcome) {
+    const word = reviewSession.queue[reviewSession.index];
+    Progress.recordVocabReview(word.es, outcome);
+    if (outcome === "success") reviewSession.success++;
+    else if (outcome === "onceWrong") reviewSession.onceWrong++;
+    else reviewSession.failed++;
+    reviewSession.index++;
+    reviewSession.microWrong = 0;
+    reviewSession.answered = false;
+    if (reviewSession.index >= reviewSession.queue.length) {
+      renderVocabReviewResults();
+    } else {
+      renderVocabReviewQuestion();
+    }
+  }
+
+  function renderVocabReviewQuestion() {
+    clearReviewTimer();
+    reviewSession.answered = false;
+    applyVocabSpeechRate();
+    const word = reviewSession.queue[reviewSession.index];
+    const distractor = shuffle(VOCABULARY.filter((w) => w.es !== word.es))[0];
+    const options = shuffle([word, distractor]);
+    const timerSec = SRS ? SRS.REVIEW_TIMER_SEC : 8;
+    let deadline = Date.now() + timerSec * 1000;
+
+    const bar = el("div", "progress");
+    const fill = el("div");
+    fill.style.width = (reviewSession.index / reviewSession.queue.length) * 100 + "%";
+    bar.append(fill);
+
+    const timerEl = el("span", "review-timer", String(timerSec));
+    const meta = el("div", "vocab-meta");
+    meta.append(
+      el("span", null, "Слово " + (reviewSession.index + 1) + "/" + reviewSession.queue.length),
+      timerEl,
+      el("span", "ok-stat", "✓ " + reviewSession.success)
+    );
+
+    const panel = el("div", "panel");
+    panel.append(el("div", "kind", "Повторення · Іспанська → Українська"));
+
+    const promptRow = el("div", "vocab-prompt");
+    const promptWord = el("div", "question phrase-text", word.es);
+    const speakBtn = toolButton(ICON_SPEAK, "Прослухати");
+    speakBtn.hidden = !canSpeak();
+    speakButtons.add(speakBtn);
+    const doSpeak = () => speakSpanish(word.es);
+    speakBtn.addEventListener("click", doSpeak);
+    promptRow.append(el("div", "vocab-prompt-main", promptWord), speakBtn);
+    panel.append(promptRow);
+    if (word.ctx) panel.append(el("div", "dict-ctx vocab-ctx", word.ctx));
+
+    const feedback = el("div", "feedback");
+    feedback.hidden = true;
+    const list = el("div", "options options-two");
+    const buttons = [];
+
+    const lockAll = () => {
+      buttons.forEach((b) => { b.disabled = true; });
+    };
+
+    const handleAnswer = (ok, idx) => {
+      if (reviewSession.answered) return;
+      reviewSession.answered = true;
+      clearReviewTimer();
+      lockAll();
+      if (ok) {
+        buttons.forEach((b, i) => {
+          if (options[i].es === word.es) b.classList.add("correct");
+          else b.classList.add("dim");
+        });
+        const outcome = reviewSession.microWrong === 0 ? "success" : "onceWrong";
+        feedback.className = "feedback " + (outcome === "success" ? "ok" : "bad");
+        feedback.textContent =
+          outcome === "success"
+            ? "Правильно!"
+            : "Правильно, але була одна помилка — повтор через 8 год.";
+        feedback.hidden = false;
+        speakSpanish(word.es);
+        setTimeout(() => finishReviewWord(outcome), 900);
+      } else {
+        reviewSession.microWrong++;
+        buttons.forEach((b, i) => {
+          if (options[i].es === word.es) b.classList.add("correct");
+          else if (i === idx) b.classList.add("wrong");
+          else b.classList.add("dim");
+        });
+        feedback.className = "feedback bad";
+        if (reviewSession.microWrong >= 2) {
+          feedback.textContent =
+            "Слово повертається «На стадії»: " + word.es + " — " + word.uk;
+          feedback.hidden = false;
+          speakSpanish(word.es);
+          setTimeout(() => finishReviewWord("failed"), 1200);
+        } else {
+          feedback.textContent = "Спробуйте ще раз (" + (2 - reviewSession.microWrong) + " спроба).";
+          feedback.hidden = false;
+          speakSpanish(word.es);
+          setTimeout(() => {
+            reviewSession.answered = false;
+            renderVocabReviewQuestion();
+          }, 900);
+        }
+      }
+    };
+
+    options.forEach((opt, idx) => {
+      const btn = el("button", "opt");
+      btn.type = "button";
+      btn.append(el("span", "opt-num", String(idx + 1)), el("span", "opt-text", opt.uk));
+      btn.addEventListener("click", () => handleAnswer(opt.es === word.es, idx));
+      buttons.push(btn);
+      list.append(btn);
+    });
+
+    const onTimeout = () => handleAnswer(false, -1);
+    const tickTimer = () => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      timerEl.textContent = String(left);
+      timerEl.classList.toggle("review-timer-low", left <= 3);
+      if (Date.now() >= deadline) {
+        clearReviewTimer();
+        onTimeout();
+      }
+    };
+    tickTimer();
+    reviewTimerId = setInterval(tickTimer, 200);
+
+    panel.append(list, feedback);
+    panel.append(
+      hotkeyLegend([
+        ["1-2", "вибір"],
+        ["R", "прослухати"],
+      ])
+    );
+
+    show(el("div", "kind", "Лексика · Повторення"), meta, bar, panel);
+
+    attachQuizKeys({
+      onPick: (idx) => {
+        if (reviewSession.answered) return;
+        if (idx >= 0 && idx < buttons.length) buttons[idx].click();
+      },
+      onSpeak: doSpeak,
+    });
+
+    if (vocabSettings.autoPlay) speakSpanish(word.es);
+  }
+
+  function renderVocabReviewResults() {
+    detachQuizKeys();
+    clearReviewTimer();
+    view = "vocab-review-results";
+    setTopNav("vocab");
+    const total = reviewSession.queue.length;
+    const panel = el("div", "panel");
+    panel.append(el("div", "kind", "Результат повторення"));
+    panel.append(
+      el("div", "big", reviewSession.success + " без помилок · " + reviewSession.onceWrong + " з виправленням")
+    );
+    if (reviewSession.failed) {
+      panel.append(el("p", null, "Повернулись «На стадії»: " + reviewSession.failed + "."));
+    }
+    panel.append(el("p", "muted", "Пройдено слів: " + total + "."));
+    const again = el("button", "btn", "Ще повторення");
+    again.type = "button";
+    again.addEventListener("click", () => startVocabReview());
+    const setup = el("button", "btn secondary", "До налаштувань");
+    setup.type = "button";
+    setup.addEventListener("click", renderVocabSetup);
+    const actions = el("div", "actions");
+    actions.append(again, setup);
+    panel.append(actions);
+    show(el("h1", null, "Повторення завершено"), panel);
+    reviewSession = null;
+  }
+
   function startVocabQuiz(customList) {
     setTopNav("vocab");
+    clearReviewTimer();
+    reviewSession = null;
     const source = customList || vocabQuizPool();
     if (!enabledVocabTypes().length) {
       vocabSettings.types["es-uk"] = true;
@@ -1218,6 +1476,12 @@
           info.append(el("div", "dict-ctx", word.ctx));
         }
         info.append(el("div", "dict-status " + status, STATUS_LABELS[status]));
+        if (status === "learned") {
+          const nextAt = Progress.vocabNextReview(word.es);
+          if (nextAt !== null) {
+            info.append(el("div", "dict-next-review", "Повторення: " + formatReviewWhen(nextAt)));
+          }
+        }
         const play = toolButton(ICON_SPEAK, "Прослухати");
         play.hidden = !canSpeak();
         speakButtons.add(play);

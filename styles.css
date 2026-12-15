@@ -454,6 +454,19 @@ kbd, .btn-kbd {
 .dict-status.new { color: var(--muted); }
 .dict-status.learning { color: var(--accent); }
 .dict-status.learned { color: var(--ok); }
+.dict-next-review {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.review-timer {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 2ch;
+  text-align: center;
+}
+.review-timer-low { color: #c53030; }
+.options-two { max-width: 520px; }
 
 @media (max-width: 544px) {
   .vocab-prompt .tool { width: 42px; height: 42px; }

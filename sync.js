@@ -66,6 +66,8 @@ function start() {
             best: remote.best,
             answers: remote.answers,
             vocabWords: remote.vocabWords,
+            reviewDayKey: remote.reviewDayKey,
+            reviewDayCount: remote.reviewDayCount,
             updatedAt: remote.updatedAt,
           });
         }
@@ -74,6 +76,8 @@ function start() {
           best: local.best,
           answers: local.answers,
           vocabWords: local.vocabWords || {},
+          reviewDayKey: local.reviewDayKey,
+          reviewDayCount: local.reviewDayCount,
           updatedAt: local.updatedAt,
         });
       });
@@ -102,6 +106,8 @@ function start() {
             best: remote.best,
             answers: remote.answers,
             vocabWords: remote.vocabWords,
+            reviewDayKey: remote.reviewDayKey,
+            reviewDayCount: remote.reviewDayCount,
             updatedAt: remote.updatedAt,
           });
         }
