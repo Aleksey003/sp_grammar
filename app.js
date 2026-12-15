@@ -1071,6 +1071,9 @@
         info.append(el("div", "dict-es", word.es));
         info.append(el("div", "dict-pron", word.pron));
         info.append(el("div", "dict-uk", word.uk));
+        if (word.ctx) {
+          info.append(el("div", "dict-ctx", word.ctx));
+        }
         const play = toolButton(ICON_SPEAK, "Прослухати");
         play.hidden = !canSpeak();
         speakButtons.add(play);
@@ -1155,7 +1158,8 @@
           q &&
           !w.es.toLowerCase().includes(q) &&
           !w.uk.toLowerCase().includes(q) &&
-          !w.pron.toLowerCase().includes(q)
+          !w.pron.toLowerCase().includes(q) &&
+          !(w.ctx && w.ctx.toLowerCase().includes(q))
         ) {
           return false;
         }
@@ -1180,7 +1184,8 @@
           q &&
           !w.es.toLowerCase().includes(q) &&
           !w.uk.toLowerCase().includes(q) &&
-          !w.pron.toLowerCase().includes(q)
+          !w.pron.toLowerCase().includes(q) &&
+          !(w.ctx && w.ctx.toLowerCase().includes(q))
         ) {
           return false;
         }
@@ -1206,6 +1211,9 @@
         info.append(el("div", "dict-es", word.es));
         info.append(el("div", "dict-pron", word.pron));
         info.append(el("div", "dict-uk", word.uk));
+        if (word.ctx) {
+          info.append(el("div", "dict-ctx", word.ctx));
+        }
         info.append(el("div", "dict-status " + status, STATUS_LABELS[status]));
         const play = toolButton(ICON_SPEAK, "Прослухати");
         play.hidden = !canSpeak();
