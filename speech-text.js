@@ -7,7 +7,7 @@
   // Прибирає з тексту те, що не треба читати вголос.
   function cleanSpeech(text) {
     return text
-      .replace(/^Instructor:\s*/, "")
+      .replace(/^(Instructor|Examinador|Examinadora|Funcionario|Funcionaria):\s*/, "")
       .replace(/\s*\([^)]*\)/g, "")
       .replace(/\s*→\s*/g, ". ")
       .replace(/\s*\/\s*/g, ", ")

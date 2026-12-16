@@ -274,7 +274,110 @@
     return btn;
   }
 
-  const VOCAB_KEY = "vocab";
+  const SUBJECT_STORAGE_KEY = "sp_grammar_subject_v1";
+  const SUBJECTS_LIST =
+    Array.isArray(window.SUBJECTS) && window.SUBJECTS.length
+      ? window.SUBJECTS
+      : [
+          {
+            id: "pista",
+            title: "DGT · Pista (A2)",
+            shortTitle: "DGT Pista",
+            brand: "Gramática · DGT Pista",
+            tagline: "Іспанська для уроків із інструктором мотошколи",
+            vocabKind: "Лексика · Іспит A2",
+            vocabHeading: "Слова для pista",
+            vocabHint: "Натисніть динамік, щоб прослухати іспанську вимову. Під перекладом — уривок з відео (контекст).",
+            progressPrefix: "",
+            lessons: typeof LESSONS !== "undefined" ? LESSONS : [],
+            vocabulary: typeof VOCABULARY !== "undefined" ? VOCABULARY : [],
+          },
+        ];
+
+  function loadInitialSubjectId() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = params.get("subject");
+      if (fromUrl && SUBJECTS_LIST.some((s) => s.id === fromUrl)) return fromUrl;
+    } catch (err) {
+      // Ігноруємо помилки URLSearchParams.
+    }
+    try {
+      const saved = localStorage.getItem(SUBJECT_STORAGE_KEY);
+      if (saved && SUBJECTS_LIST.some((s) => s.id === saved)) return saved;
+    } catch (err) {
+      // localStorage може бути недоступним.
+    }
+    return SUBJECTS_LIST[0].id;
+  }
+
+  let activeSubjectId = loadInitialSubjectId();
+
+  function currentSubject() {
+    return SUBJECTS_LIST.find((s) => s.id === activeSubjectId) || SUBJECTS_LIST[0];
+  }
+
+  function currentLessons() {
+    return currentSubject().lessons || [];
+  }
+
+  function currentVocab() {
+    return currentSubject().vocabulary || [];
+  }
+
+  function lessonProgressKey(index) {
+    const prefix = currentSubject().progressPrefix || "";
+    return prefix ? prefix + index : index;
+  }
+
+  function vocabProgressKey() {
+    const prefix = currentSubject().progressPrefix || "";
+    return prefix + "vocab";
+  }
+
+  function applySubjectHeader() {
+    const subj = currentSubject();
+    document.title = subj.brand;
+    const brand = document.getElementById("home-link");
+    if (brand) brand.textContent = subj.brand;
+    const tagline = document.getElementById("tagline");
+    if (tagline) tagline.textContent = subj.tagline;
+    const select = document.getElementById("subject-select");
+    if (select && select.value !== subj.id) select.value = subj.id;
+  }
+
+  function selectSubject(id) {
+    if (!SUBJECTS_LIST.some((s) => s.id === id)) return;
+    activeSubjectId = id;
+    try {
+      localStorage.setItem(SUBJECT_STORAGE_KEY, id);
+    } catch (err) {
+      // Ігноруємо недоступний localStorage.
+    }
+    applySubjectHeader();
+    const inVocab = view.startsWith("vocab");
+    if (view === "vocab-dict") renderVocabDictionary();
+    else if (inVocab) renderVocabSetup();
+    else renderCatalog();
+  }
+
+  function renderSubjectBar() {
+    const bar = el("div", "subject-bar");
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", "Вибір теми");
+    SUBJECTS_LIST.forEach((subj) => {
+      const btn = el("button", "subject-chip" + (subj.id === activeSubjectId ? " active" : ""), subj.title);
+      btn.type = "button";
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", subj.id === activeSubjectId ? "true" : "false");
+      btn.addEventListener("click", () => {
+        if (subj.id !== activeSubjectId) selectSubject(subj.id);
+      });
+      bar.append(btn);
+    });
+    return bar;
+  }
+
   const VOCAB_TYPES = [
     { id: "es-uk", title: "Іспанська → Українська", hint: "Бачите іспанське слово, обираєте переклад" },
     { id: "uk-es", title: "Українська → Іспанська", hint: "Обираєте іспанський переклад" },
@@ -316,7 +419,7 @@
   }
 
   function vocabQuizPool() {
-    return VOCABULARY.filter((w) => Progress.vocabStatus(w.es) !== "learned");
+    return currentVocab().filter((w) => Progress.vocabStatus(w.es) !== "learned");
   }
 
   function appendVocabResetControls(panel, options) {
@@ -335,15 +438,19 @@
       });
       row.append(btn);
     };
+    const subjectWordsByStatus = (status) =>
+      currentVocab()
+        .filter((w) => Progress.vocabStatus(w.es) === status)
+        .map((w) => w.es);
     addBtn(
       "На стадії",
-      "Скинути прогрес для всіх слів «На стадії»?",
-      () => Progress.resetVocabByStatus("learning")
+      "Скинути прогрес для всіх слів «На стадії» у цій темі?",
+      () => Progress.resetVocabWords(subjectWordsByStatus("learning"))
     );
     addBtn(
       "Вивчені",
-      "Скинути прогрес для всіх вивчених слів?",
-      () => Progress.resetVocabByStatus("learned")
+      "Скинути прогрес для всіх вивчених слів у цій темі?",
+      () => Progress.resetVocabWords(subjectWordsByStatus("learned"))
     );
     if (options.getShownWords) {
       addBtn(
@@ -352,7 +459,11 @@
         () => Progress.resetVocabWords(options.getShownWords())
       );
     }
-    addBtn("Усі слова", "Скинути весь прогрес вивчення?", () => Progress.resetAllVocabWords());
+    addBtn(
+      "Усі слова теми",
+      "Скинути прогрес вивчення для всіх слів цієї теми?",
+      () => Progress.resetVocabWords(currentVocab().map((w) => w.es))
+    );
     panel.append(row);
   }
 
@@ -400,34 +511,37 @@
     view = "catalog";
     playbackRate = 1;
     setTopNav("grammar");
-    const nodes = [];
+    applySubjectHeader();
+    const subj = currentSubject();
+    const lessons = currentLessons();
+    const vocab = currentVocab();
+    const nodes = [renderSubjectBar()];
 
     const vocabPromo = el("button", "card vocab-promo");
     vocabPromo.type = "button";
-    vocabPromo.append(el("div", "num", "Новий розділ"));
-    vocabPromo.append(el("div", "name", "Лексика · Іспит A2"));
-    const vocabScore = el("div", "score", "Слів: " + VOCABULARY.length + " · Тест, аудіювання, словник");
-    const vocabBest = Progress.getBest(VOCAB_KEY);
+    vocabPromo.append(el("div", "num", subj.shortTitle));
+    vocabPromo.append(el("div", "name", subj.vocabKind));
+    const vocabScore = el("div", "score", "Слів: " + vocab.length + " · Тест, аудіювання, словник");
+    const vocabBest = Progress.getBest(vocabProgressKey());
     if (vocabBest !== undefined) {
-      vocabScore.textContent = "Найкращий результат: " + vocabBest + " · Слів: " + VOCABULARY.length;
+      vocabScore.textContent = "Найкращий результат: " + vocabBest + " · Слів: " + vocab.length;
       vocabPromo.classList.add("done");
     }
     vocabPromo.append(vocabScore);
     vocabPromo.addEventListener("click", renderVocabSetup);
     nodes.push(vocabPromo);
 
-    nodes.push(el("h1", null, "Граматика"));
+    nodes.push(el("h1", null, "Граматика · " + subj.shortTitle));
     Object.keys(LEVELS).forEach((key) => {
-      nodes.push(el("h2", null, LEVELS[key]));
       const grid = el("div", "grid");
-      LESSONS.forEach((lesson, index) => {
+      lessons.forEach((lesson, index) => {
         if (lesson.level !== key) return;
         const card = el("button", "card");
         card.type = "button";
         card.append(el("div", "num", "Урок " + (index + 1)));
         card.append(el("div", "name", lesson.title));
         const score = el("div", "score", "Вправ: " + lesson.ex.length + " · Ще не пройдено");
-        const saved = Progress.getBest(index);
+        const saved = Progress.getBest(lessonProgressKey(index));
         if (saved !== undefined) {
           score.textContent = "Найкращий результат: " + saved + " з " + lesson.ex.length;
           card.classList.add("done");
@@ -436,7 +550,10 @@
         card.addEventListener("click", () => renderIntro(index));
         grid.append(card);
       });
-      nodes.push(grid);
+      if (grid.children.length) {
+        nodes.push(el("h2", null, LEVELS[key]));
+        nodes.push(grid);
+      }
     });
     show(...nodes);
   }
@@ -444,7 +561,7 @@
   function renderIntro(index) {
     view = "other";
     setTopNav("grammar");
-    const lesson = LESSONS[index];
+    const lesson = currentLessons()[index];
     const rule = el("div", "panel rule");
     rule.append(el("strong", null, "Правило"));
     (lesson.rules || [lesson.rule]).forEach((text) => rule.append(el("p", null, text)));
@@ -522,7 +639,7 @@
   }
 
   function renderExercise() {
-    const lesson = LESSONS[session.index];
+    const lesson = currentLessons()[session.index];
     const ex = lesson.ex[session.step];
     const options = shuffle([ex.a, ...ex.wrong]);
     let answered = false;
@@ -572,7 +689,7 @@
         answered = true;
         const ok = text === ex.a;
         if (ok) session.score++;
-        Progress.recordAnswer(session.index, session.step, ok, text);
+        Progress.recordAnswer(lessonProgressKey(session.index), session.step, ok, text);
         if (ex.type === "gap") questionText.textContent = ex.q.replace("___", ex.a);
         if (questionTr) revealTranslation(questionTr, questionTools);
         optionTranslations.forEach(([node]) => { node.hidden = false; });
@@ -651,9 +768,10 @@
   function renderResult() {
     detachQuizKeys();
     const { index, score } = session;
-    const lesson = LESSONS[index];
+    const lessons = currentLessons();
+    const lesson = lessons[index];
     setTopNav("grammar");
-    Progress.recordLesson(index, score);
+    Progress.recordLesson(lessonProgressKey(index), score);
 
     const panel = el("div", "panel");
     panel.append(
@@ -669,7 +787,7 @@
     list.addEventListener("click", renderCatalog);
     const actions = el("div", "actions");
     actions.append(again, list);
-    if (index < LESSONS.length - 1) {
+    if (index < lessons.length - 1) {
       const next = el("button", "btn secondary", "Наступний урок");
       next.type = "button";
       next.addEventListener("click", () => renderIntro(index + 1));
@@ -679,7 +797,7 @@
     show(el("h1", null, lesson.title), panel);
   }
 
-  // ---------- Лексика A2 ----------
+  // ---------- Лексика ----------
   function enabledVocabTypes() {
     return VOCAB_TYPES.map((t) => t.id).filter((id) => vocabSettings.types[id]);
   }
@@ -687,6 +805,7 @@
   function buildVocabQuestions(sourceList) {
     const types = enabledVocabTypes();
     const pool = types.length ? types : ["es-uk"];
+    const vocab = currentVocab();
     const shuffled = shuffle(sourceList);
     const limit = vocabSession && vocabSession.isMistakes
       ? shuffled.length
@@ -695,7 +814,7 @@
         : Math.min(vocabSettings.count, shuffled.length));
     return shuffled.slice(0, limit).map((word) => {
       const type = pool[Math.floor(Math.random() * pool.length)];
-      const distractors = shuffle(VOCABULARY.filter((w) => w.es !== word.es)).slice(0, 3);
+      const distractors = shuffle(vocab.filter((w) => w.es !== word.es)).slice(0, 3);
       const options = shuffle([word, ...distractors]);
       return { word, type, options };
     });
@@ -775,7 +894,7 @@
 
     const reviewCap = Progress.vocabReviewDailyCap();
     const reviewDone = Progress.vocabReviewDoneToday();
-    const reviewDue = Progress.vocabDueCount(VOCABULARY);
+    const reviewDue = Progress.vocabDueCount(currentVocab());
     const timerSec = SRS ? SRS.REVIEW_TIMER_SEC : 8;
     panel.append(el("h2", "vocab-heading", "Повторення"));
     panel.append(
@@ -814,7 +933,8 @@
     actions.append(start, dict, back);
     panel.append(actions);
 
-    show(el("div", "kind", "Лексика · Іспит A2"), el("h1", null, "Слова для pista"), panel);
+    const subj = currentSubject();
+    show(renderSubjectBar(), el("div", "kind", subj.vocabKind), el("h1", null, subj.vocabHeading), panel);
   }
 
   function startVocabReview() {
@@ -822,7 +942,7 @@
     clearReviewTimer();
     vocabSession = null;
     setTopNav("vocab");
-    const queue = Progress.vocabDueForReview(VOCABULARY);
+    const queue = Progress.vocabDueForReview(currentVocab());
     if (!queue.length) {
       vocabNotice = "Немає слів для повторення зараз або денний ліміт вичерпано.";
       renderVocabSetup();
@@ -862,7 +982,7 @@
     reviewSession.answered = false;
     applyVocabSpeechRate();
     const word = reviewSession.queue[reviewSession.index];
-    const distractor = shuffle(VOCABULARY.filter((w) => w.es !== word.es))[0];
+    const distractor = shuffle(currentVocab().filter((w) => w.es !== word.es))[0];
     const options = shuffle([word, distractor]);
     const timerSec = SRS ? SRS.REVIEW_TIMER_SEC : 8;
     let deadline = Date.now() + timerSec * 1000;
@@ -1312,7 +1432,7 @@
     setTopNav("vocab");
     const total = vocabSession.questions.length;
     const score = vocabSession.correctCount;
-    Progress.recordLesson(VOCAB_KEY, score);
+    Progress.recordLesson(vocabProgressKey(), score);
     const pct = total ? Math.round((score / total) * 100) : 0;
 
     const panel = el("div", "panel");
@@ -1382,13 +1502,15 @@
     const STATUS_LABELS = { new: "Нове", learning: "На стадії", learned: "Вивчене" };
     let statusFilter = "all";
 
+    const subj = currentSubject();
+    const vocab = currentVocab();
     const panel = el("div", "panel");
     panel.append(el("h2", "vocab-heading", "Словник усіх слів"));
     if (vocabNotice) {
       panel.append(el("p", "vocab-notice", vocabNotice));
       vocabNotice = "";
     }
-    panel.append(el("p", "muted", "Натисніть динамік, щоб прослухати іспанську вимову. Під перекладом — уривок з відео (контекст)."));
+    panel.append(el("p", "muted", subj.vocabHint));
 
     panel.append(el("div", "field-label", "Статус вивчення"));
     const filterRow = el("div", "chip-row");
@@ -1414,7 +1536,7 @@
 
     function wordsMatchingView() {
       const q = search.value.trim().toLowerCase();
-      return VOCABULARY.filter((w) => {
+      return vocab.filter((w) => {
         if (
           q &&
           !w.es.toLowerCase().includes(q) &&
@@ -1440,7 +1562,7 @@
       let newCount = 0;
       let learningCount = 0;
       let learnedCount = 0;
-      const filtered = VOCABULARY.filter((w) => {
+      const filtered = vocab.filter((w) => {
         if (
           q &&
           !w.es.toLowerCase().includes(q) &&
@@ -1503,8 +1625,22 @@
     actions.append(back);
 
     panel.append(search, count, list, actions);
-    show(el("div", "kind", "Лексика · Іспит A2"), el("h1", null, "Словник"), panel);
+    show(renderSubjectBar(), el("div", "kind", subj.vocabKind), el("h1", null, "Словник"), panel);
     search.focus();
+  }
+
+  function initSubjectSelect() {
+    const select = document.getElementById("subject-select");
+    if (!select) return;
+    select.replaceChildren();
+    SUBJECTS_LIST.forEach((subj) => {
+      const opt = document.createElement("option");
+      opt.value = subj.id;
+      opt.textContent = subj.title;
+      select.append(opt);
+    });
+    select.value = activeSubjectId;
+    select.addEventListener("change", () => selectSubject(select.value));
   }
 
   function goNav(section) {
@@ -1530,5 +1666,7 @@
     if (!local && view === "catalog") renderCatalog();
   });
 
+  initSubjectSelect();
+  applySubjectHeader();
   renderCatalog();
 })();
