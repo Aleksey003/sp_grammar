@@ -141,12 +141,16 @@
     }
   }
 
-  function toolButton(icon, label) {
+  function toolButton(icon, label, key) {
     const btn = el("button", "tool");
     btn.type = "button";
     btn.title = label;
     btn.setAttribute("aria-label", label);
     btn.innerHTML = icon;
+    if (key) {
+      window.Hotkeys.bind(btn, key, label.toLowerCase(), { badge: false });
+      btn.title = label + " (" + window.Hotkeys.keyName(key) + ")";
+    }
     return btn;
   }
 
@@ -154,11 +158,11 @@
   // Якщо передано trEl, додаємо кнопку, яка показує або ховає переклад.
   function tools(getCopy, getSpeak, trEl) {
     const box = el("span", "tools");
-    const play = toolButton(ICON_SPEAK, "Прослухати");
+    const play = toolButton(ICON_SPEAK, "Прослухати", "r");
     play.hidden = !canSpeak();
     speakButtons.add(play);
     play.addEventListener("click", () => speak(getSpeak().map(cleanSpeech)));
-    const copy = toolButton(ICON_COPY, "Копіювати");
+    const copy = toolButton(ICON_COPY, "Копіювати", "c");
     copy.addEventListener("click", async () => {
       await copyText(getCopy());
       copy.innerHTML = ICON_OK;
@@ -170,7 +174,7 @@
     });
     box.append(play, copy);
     if (trEl) {
-      const tr = toolButton(ICON_TRANSLATE, "Переклад");
+      const tr = toolButton(ICON_TRANSLATE, "Переклад", "t");
       tr.setAttribute("aria-pressed", "false");
       tr.addEventListener("click", () => {
         const open = trEl.hidden;
@@ -211,6 +215,7 @@
   };
   const showKeep = (...nodes) => {
     stopSpeaking();
+    keys.clear();
     speakButtons.forEach((btn) => {
       if (!btn.isConnected) speakButtons.delete(btn);
     });
@@ -223,80 +228,9 @@
     showKeep(...nodes);
   };
 
-  // ---------- Гарячі клавіші ----------
-  let quizKeyHandler = null;
-
-  function detachQuizKeys() {
-    if (quizKeyHandler) {
-      document.removeEventListener("keydown", quizKeyHandler);
-      quizKeyHandler = null;
-    }
-  }
-
-  function attachQuizKeys(handlers) {
-    detachQuizKeys();
-    quizKeyHandler = (e) => {
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
-      const tag = (e.target && e.target.tagName) || "";
-      const typing = tag === "INPUT" || tag === "TEXTAREA";
-      if (typing) {
-        if (e.key === "Enter" && handlers.onEnterInInput) {
-          e.preventDefault();
-          handlers.onEnterInInput();
-        } else if (e.key === "Escape" && handlers.onUnknown) {
-          e.preventDefault();
-          handlers.onUnknown();
-        }
-        return;
-      }
-      if (["1", "2", "3", "4"].includes(e.key) && handlers.onPick) {
-        e.preventDefault();
-        handlers.onPick(parseInt(e.key, 10) - 1);
-      } else if (e.key === "Enter" && handlers.onNext) {
-        e.preventDefault();
-        handlers.onNext();
-      } else if (e.key.toLowerCase() === "r" && handlers.onSpeak) {
-        e.preventDefault();
-        handlers.onSpeak();
-      } else if (e.key === "Escape" && handlers.onUnknown) {
-        e.preventDefault();
-        handlers.onUnknown();
-      }
-    };
-    document.addEventListener("keydown", quizKeyHandler);
-  }
-
-  // Довільний обробник клавіш для ігор. Enter не активує сфокусовану кнопку вдруге.
-  function attachRawKeys(fn) {
-    detachQuizKeys();
-    quizKeyHandler = (e) => {
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.key === "Enter") e.preventDefault();
-      fn(e);
-    };
-    document.addEventListener("keydown", quizKeyHandler);
-  }
-
-  function kbd(label) {
-    return el("kbd", null, label);
-  }
-
-  function hotkeyLegend(items) {
-    const box = el("div", "hotkeys");
-    items.forEach(([key, text]) => {
-      const item = el("span", "hotkey-item");
-      item.append(kbd(key), document.createTextNode(" " + text));
-      box.append(item);
-    });
-    return box;
-  }
-
-  function withEnterHint(btn) {
-    const hint = kbd("Enter");
-    hint.className = "btn-kbd";
-    btn.append(document.createTextNode(" "), hint);
-    return btn;
-  }
+  // ---------- Гарячі клавіші (hotkeys.js) ----------
+  const keys = window.Hotkeys;
+  const bind = keys.bind;
 
   const SUBJECT_STORAGE_KEY = "sp_grammar_subject_v1";
   const SUBJECTS_LIST =
@@ -386,6 +320,11 @@
     else renderCatalog();
   }
 
+  function nextSubject() {
+    const i = SUBJECTS_LIST.findIndex((s) => s.id === activeSubjectId);
+    return SUBJECTS_LIST[(i + 1) % SUBJECTS_LIST.length];
+  }
+
   function renderSubjectBar() {
     const bar = el("div", "subject-bar");
     bar.setAttribute("role", "tablist");
@@ -398,6 +337,7 @@
       btn.addEventListener("click", () => {
         if (subj.id !== activeSubjectId) selectSubject(subj.id);
       });
+      if (subj === nextSubject()) bind(btn, "alt+t", "наступна тема");
       bar.append(btn);
     });
     return bar;
@@ -451,9 +391,11 @@
     options = options || {};
     panel.append(el("div", "field-label", "Скинути прогрес"));
     const row = el("div", "chip-row");
+    let resetNumber = 0;
     const addBtn = (label, confirmText, run) => {
       const btn = el("button", "chip chip-reset", label);
       btn.type = "button";
+      bind(btn, "shift+" + ++resetNumber, "скинути прогрес");
       btn.addEventListener("click", () => {
         if (!confirm(confirmText)) return;
         const n = run();
@@ -543,7 +485,6 @@
 
   // ---------- Ігри та XP ----------
   function renderGames() {
-    detachQuizKeys();
     clearReviewTimer();
     session = null;
     vocabSession = null;
@@ -563,7 +504,6 @@
   }
 
   function renderCatalog() {
-    detachQuizKeys();
     clearReviewTimer();
     session = null;
     vocabSession = null;
@@ -589,7 +529,9 @@
     }
     vocabPromo.append(vocabScore);
     vocabPromo.addEventListener("click", renderVocabSetup);
+    bind(vocabPromo, "v", "лексика теми");
     nodes.push(vocabPromo);
+    const lessonCards = new Map();
 
     nodes.push(el("h1", null, "Граматика · " + subj.shortTitle));
     Object.keys(LEVELS).forEach((key) => {
@@ -608,6 +550,7 @@
         }
         card.append(score);
         card.addEventListener("click", () => renderIntro(index));
+        lessonCards.set(index + 1, card);
         grid.append(card);
       });
       if (grid.children.length) {
@@ -616,6 +559,34 @@
       }
     });
     show(...nodes);
+    pickByNumber(lessonCards);
+  }
+
+  // Номер уроку набирається цифрами, Enter відкриває вибрану картку.
+  function pickByNumber(cards) {
+    const max = Math.max(0, ...cards.keys());
+    let buffer = "";
+    let timer = null;
+    const select = (value) => {
+      clearTimeout(timer);
+      cards.forEach((card) => card.classList.remove("hk-picked"));
+      buffer = value;
+      const card = cards.get(Number(buffer));
+      if (!card) return;
+      card.classList.add("hk-picked");
+      card.scrollIntoView({ block: "center" });
+      timer = setTimeout(() => select(""), 4000);
+    };
+    keys.screen({
+      actions: [{ key: "enter", label: "урок за номером (набрати 1–" + max + ")", run: () => {} }],
+      onKey: (combo) => {
+        if (/^\d$/.test(combo || "")) select(keys.pushDigit(buffer, combo, max));
+        else if (buffer && combo === "enter") cards.get(Number(buffer)).click();
+        else if (buffer && combo === "esc") select("");
+        else return false;
+        return true;
+      },
+    });
   }
 
   function renderIntro(index) {
@@ -663,7 +634,7 @@
         el("span", "phrase-text", esText),
         tools(() => esText, () => [esText])
       );
-      rule.append(exampleRow);
+      rule.append(keys.scope(exampleRow));
       if (ukText) rule.append(el("p", "translation", ukText));
     });
 
@@ -677,9 +648,11 @@
     const start = el("button", "btn", "Почати вправи");
     start.type = "button";
     start.addEventListener("click", () => startLesson(index));
+    bind(start, "enter", "почати вправи");
     const back = el("button", "btn secondary", "До списку тем");
     back.type = "button";
     back.addEventListener("click", renderCatalog);
+    bind(back, "esc", "до списку тем");
     const actions = el("div", "actions");
     actions.append(start, back);
 
@@ -725,6 +698,7 @@
     );
     if (questionTr && ex.type === "gap") questionTools.trButton.hidden = true;
     questionRow.append(questionText, questionTools);
+    keys.scope(questionRow);
     panel.append(
       el("div", "kind", ex.type === "gap" ? "Заповніть пропуск" : "Виберіть репліку"),
       questionRow
@@ -744,6 +718,7 @@
       btn.type = "button";
       btn.dataset.answer = text;
       btn.append(el("span", "opt-num", String(idx + 1)), el("span", "opt-text", text));
+      bind(btn, String(idx + 1), "вибір", { badge: false });
       btn.addEventListener("click", () => {
         if (answered) return;
         answered = true;
@@ -775,7 +750,7 @@
           )
         );
         const last = session.step === lesson.ex.length - 1;
-        const next = withEnterHint(el("button", "btn", last ? "Показати результат" : "Далі"));
+        const next = bind(el("button", "btn", last ? "Показати результат" : "Далі"), "enter", "далі");
         next.type = "button";
         goNext = () => {
           if (!answered) return;
@@ -792,6 +767,7 @@
       buttons.push(btn);
       const row = el("div", "opt-row");
       row.append(btn, tools(() => text, () => [text]));
+      keys.scope(row);
       const block = el("div", "opt-block");
       block.append(row);
       if (optionTr[text]) {
@@ -803,33 +779,16 @@
       list.append(block);
     });
 
-    panel.append(
-      list,
-      feedback,
-      hotkeyLegend([
-        ["1-" + options.length, "вибір"],
-        ["R", "прослухати"],
-        ["Enter", "далі"],
-      ])
-    );
+    panel.append(list, feedback);
     show(
       el("div", "kind", lesson.title + " · " + (session.step + 1) + " з " + lesson.ex.length),
       bar,
       panel
     );
 
-    attachQuizKeys({
-      onPick: (idx) => {
-        if (answered) return;
-        if (idx >= 0 && idx < buttons.length) buttons[idx].click();
-      },
-      onNext: () => { if (goNext) goNext(); },
-      onSpeak: () => speak(answered ? [spoken.replace("___", ex.a)] : spoken.split("___")),
-    });
   }
 
   function renderResult() {
-    detachQuizKeys();
     const { index, score } = session;
     const lessons = currentLessons();
     const lesson = lessons[index];
@@ -845,21 +804,25 @@
     const again = el("button", "btn", "Повторити урок");
     again.type = "button";
     again.addEventListener("click", () => startLesson(index));
+    bind(again, "enter", "повторити урок");
     const list = el("button", "btn secondary", "До списку тем");
     list.type = "button";
     list.addEventListener("click", renderCatalog);
+    bind(list, "esc", "до списку тем");
     const actions = el("div", "actions");
     actions.append(again, list);
-    gamesApi.lessonGames(index).forEach((game) => {
+    gamesApi.lessonGames(index).forEach((game, i) => {
       const btn = el("button", "btn secondary", "Гра за цим уроком: " + game.title);
       btn.type = "button";
       btn.addEventListener("click", () => gamesApi.startLessonGame(game.id, index));
+      bind(btn, String(i + 1), "гра за уроком");
       actions.append(btn);
     });
     if (index < lessons.length - 1) {
       const next = el("button", "btn secondary", "Наступний урок");
       next.type = "button";
       next.addEventListener("click", () => renderIntro(index + 1));
+      bind(next, "n", "наступний урок");
       actions.append(next);
     }
     panel.append(actions);
@@ -890,7 +853,6 @@
   }
 
   function renderVocabSetup() {
-    detachQuizKeys();
     clearReviewTimer();
     vocabSession = null;
     reviewSession = null;
@@ -912,7 +874,7 @@
 
     panel.append(el("div", "field-label", "Типи вправ"));
     const typeGrid = el("div", "choice-grid");
-    VOCAB_TYPES.forEach((item) => {
+    VOCAB_TYPES.forEach((item, i) => {
       const label = el("label", "choice");
       const input = el("input");
       input.type = "checkbox";
@@ -924,13 +886,14 @@
       const text = el("span");
       text.append(el("strong", null, item.title), el("span", "choice-hint", item.hint));
       label.append(text);
+      bind(input, "qwea"[i], "типи вправ", { into: label });
       typeGrid.append(label);
     });
     panel.append(typeGrid);
 
     panel.append(el("div", "field-label", "Кількість питань"));
     const countRow = el("div", "chip-row");
-    [10, 20, 50, "all"].forEach((n) => {
+    [10, 20, 50, "all"].forEach((n, i) => {
       const btn = el(
         "button",
         "chip" + (vocabSettings.count === n ? " active" : ""),
@@ -941,6 +904,7 @@
         vocabSettings.count = n;
         renderVocabSetup();
       });
+      bind(btn, String(i + 1), "кількість питань");
       countRow.append(btn);
     });
     panel.append(countRow);
@@ -958,6 +922,8 @@
     auto.checked = vocabSettings.autoPlay;
     auto.addEventListener("change", () => { vocabSettings.autoPlay = auto.checked; });
     autoLabel.append(auto, el("span", null, "Автоозвучення іспанських слів"));
+    bind(slow, "s", "повільна вимова", { into: slowLabel });
+    bind(auto, "p", "автоозвучення", { into: autoLabel });
     toggles.append(slowLabel, autoLabel);
     panel.append(toggles);
 
@@ -985,6 +951,7 @@
     reviewStart.type = "button";
     reviewStart.disabled = reviewDue === 0;
     reviewStart.addEventListener("click", () => startVocabReview());
+    bind(reviewStart, "v", "повторення");
     panel.append(reviewStart);
 
     appendVocabResetControls(panel);
@@ -992,12 +959,15 @@
     const start = el("button", "btn", "Почати тест");
     start.type = "button";
     start.addEventListener("click", () => startVocabQuiz());
+    bind(start, "enter", "почати тест");
     const dict = el("button", "btn secondary", "Словник");
     dict.type = "button";
     dict.addEventListener("click", renderVocabDictionary);
+    bind(dict, "d", "словник");
     const back = el("button", "btn secondary", "До каталогу");
     back.type = "button";
     back.addEventListener("click", renderCatalog);
+    bind(back, "esc", "до каталогу");
     const actions = el("div", "actions");
     actions.append(start, dict, back);
     panel.append(actions);
@@ -1007,7 +977,6 @@
   }
 
   function startVocabReview() {
-    detachQuizKeys();
     clearReviewTimer();
     vocabSession = null;
     setTopNav("vocab");
@@ -1074,7 +1043,7 @@
 
     const promptRow = el("div", "vocab-prompt");
     const promptWord = el("div", "question phrase-text", word.es);
-    const speakBtn = toolButton(ICON_SPEAK, "Прослухати");
+    const speakBtn = toolButton(ICON_SPEAK, "Прослухати", "r");
     speakBtn.hidden = !canSpeak();
     speakButtons.add(speakBtn);
     const doSpeak = () => speakSpanish(word.es);
@@ -1143,6 +1112,7 @@
       btn.type = "button";
       btn.append(el("span", "opt-num", String(idx + 1)), el("span", "opt-text", opt.uk));
       btn.addEventListener("click", () => handleAnswer(opt.es === word.es, idx));
+      bind(btn, String(idx + 1), "вибір", { badge: false });
       buttons.push(btn);
       list.append(btn);
     });
@@ -1161,28 +1131,14 @@
     reviewTimerId = setInterval(tickTimer, 200);
 
     panel.append(list, feedback);
-    panel.append(
-      hotkeyLegend([
-        ["1-2", "вибір"],
-        ["R", "прослухати"],
-      ])
-    );
 
     show(el("div", "kind", "Лексика · Повторення"), meta, bar, panel);
 
-    attachQuizKeys({
-      onPick: (idx) => {
-        if (reviewSession.answered) return;
-        if (idx >= 0 && idx < buttons.length) buttons[idx].click();
-      },
-      onSpeak: doSpeak,
-    });
 
     if (vocabSettings.autoPlay) speakSpanish(word.es);
   }
 
   function renderVocabReviewResults() {
-    detachQuizKeys();
     clearReviewTimer();
     view = "vocab-review-results";
     setTopNav("vocab");
@@ -1199,9 +1155,11 @@
     const again = el("button", "btn", "Ще повторення");
     again.type = "button";
     again.addEventListener("click", () => startVocabReview());
+    bind(again, "enter", "ще повторення");
     const setup = el("button", "btn secondary", "До налаштувань");
     setup.type = "button";
     setup.addEventListener("click", renderVocabSetup);
+    bind(setup, "esc", "до налаштувань");
     const actions = el("div", "actions");
     actions.append(again, setup);
     panel.append(actions);
@@ -1290,6 +1248,7 @@
       showPronBtn.hidden = true;
       pronText.hidden = false;
     });
+    bind(showPronBtn, "v", "показати вимову");
     pronWrap.append(showPronBtn, pronText);
 
     if (q.type === "listen-uk") {
@@ -1304,14 +1263,14 @@
     }
     promptMain.append(promptWord, pronWrap);
 
-    const speakBtn = toolButton(ICON_SPEAK, "Прослухати");
+    const speakBtn = toolButton(ICON_SPEAK, "Прослухати", "r");
     speakBtn.hidden = !canSpeak();
     speakButtons.add(speakBtn);
     const doSpeak = () => speakSpanish(q.word.es);
     speakBtn.addEventListener("click", doSpeak);
     if (q.type === "uk-es" || q.type === "type-es") speakBtn.hidden = true;
     promptRow.append(promptMain, speakBtn);
-    panel.append(promptRow);
+    panel.append(keys.scope(promptRow));
     if (q.word.ctx) {
       panel.append(el("div", "dict-ctx vocab-ctx", q.word.ctx));
     }
@@ -1331,15 +1290,13 @@
         renderVocabResults();
       }
     };
-    withEnterHint(nextBtn);
+    bind(nextBtn, "enter", "далі");
     nextBtn.addEventListener("click", goNext);
     footer.append(feedback, nextBtn);
 
     const unknownBtn = el("button", "btn secondary unknown-btn", "Я не знаю цього слова");
     unknownBtn.type = "button";
-    const unknownKbd = kbd("Esc");
-    unknownKbd.className = "btn-kbd";
-    unknownBtn.append(document.createTextNode(" "), unknownKbd);
+    bind(unknownBtn, "esc", "не знаю");
 
     const revealAnswer = (ok, detail) => {
       if (vocabSession.answered) return;
@@ -1369,20 +1326,13 @@
       feedback.hidden = false;
       footer.hidden = false;
       const last = vocabSession.currentIndex === vocabSession.questions.length - 1;
-      nextBtn.replaceChildren(document.createTextNode(last ? "Завершити тест" : "Далі"), document.createTextNode(" "));
-      withEnterHint(nextBtn);
+      nextBtn.textContent = last ? "Завершити тест" : "Далі";
+      bind(nextBtn, "enter", "далі");
       if (vocabSettings.autoPlay || !ok) speakSpanish(q.word.es);
       nextBtn.focus();
     };
 
-    let onPick = null;
-    let onEnterInInput = null;
     let onUnknown = null;
-    const legend = hotkeyLegend(
-      q.type === "type-es"
-        ? [["Enter", "перевірити / далі"], ["Esc", "не знаю"], ["R", "прослухати"]]
-        : [["1-4", "вибір"], ["Esc", "не знаю"], ["R", "прослухати"], ["Enter", "далі"]]
-    );
 
     if (q.type === "type-es") {
       const form = el("div", "type-form");
@@ -1391,7 +1341,7 @@
       input.autocomplete = "off";
       input.spellcheck = false;
       input.placeholder = "Введіть іспанською…";
-      const submit = withEnterHint(el("button", "btn", "Перевірити"));
+      const submit = bind(el("button", "btn", "Перевірити"), "enter", "перевірити");
       submit.type = "button";
       const lockType = () => {
         input.disabled = true;
@@ -1404,10 +1354,6 @@
         revealAnswer(matchesEsAnswer(typed, q.word.es), typed);
       };
       submit.addEventListener("click", check);
-      onEnterInInput = () => {
-        if (vocabSession.answered) goNext();
-        else check();
-      };
       onUnknown = () => {
         if (vocabSession.answered) return;
         lockType();
@@ -1415,7 +1361,7 @@
       };
       unknownBtn.addEventListener("click", onUnknown);
       form.append(input, submit);
-      panel.append(form, unknownBtn, footer, legend);
+      panel.append(form, unknownBtn, footer);
       show(
         el("div", "kind", (vocabSession.isMistakes ? "Робота над помилками · " : "") + "Лексика"),
         meta,
@@ -1431,8 +1377,9 @@
         const btn = el("button", "opt");
         btn.type = "button";
         btn.append(el("span", "opt-num", String(idx + 1)), el("span", "opt-text", label));
+        bind(btn, String(idx + 1), "вибір", { badge: false });
         if (q.type === "uk-es") {
-          const optSpeak = toolButton(ICON_SPEAK, "Прослухати варіант");
+          const optSpeak = toolButton(ICON_SPEAK, "Прослухати варіант", "r");
           optSpeak.hidden = !canSpeak();
           speakButtons.add(optSpeak);
           optSpeak.addEventListener("click", (ev) => {
@@ -1441,6 +1388,7 @@
           });
           const row = el("div", "opt-row");
           row.append(btn, optSpeak);
+          keys.scope(row);
           list.append(row);
         } else {
           list.append(btn);
@@ -1458,10 +1406,6 @@
         });
         buttons.push(btn);
       });
-      onPick = (idx) => {
-        if (vocabSession.answered) return;
-        if (idx >= 0 && idx < buttons.length) buttons[idx].click();
-      };
       onUnknown = () => {
         if (vocabSession.answered) return;
         buttons.forEach((b, i) => {
@@ -1472,7 +1416,7 @@
         revealAnswer(false, "unknown");
       };
       unknownBtn.addEventListener("click", onUnknown);
-      panel.append(list, unknownBtn, footer, legend);
+      panel.append(list, unknownBtn, footer);
       show(
         el("div", "kind", (vocabSession.isMistakes ? "Робота над помилками · " : "") + "Лексика"),
         meta,
@@ -1481,23 +1425,12 @@
       );
     }
 
-    attachQuizKeys({
-      onPick,
-      onNext: () => {
-        if (vocabSession.answered) goNext();
-      },
-      onSpeak: doSpeak,
-      onEnterInInput,
-      onUnknown,
-    });
-
     if (vocabSettings.autoPlay && (q.type === "es-uk" || q.type === "listen-uk")) {
       speakSpanish(q.word.es);
     }
   }
 
   function renderVocabResults() {
-    detachQuizKeys();
     view = "vocab-results";
     playbackRate = 1;
     setTopNav("vocab");
@@ -1526,12 +1459,12 @@
         if (word.ctx) {
           info.append(el("div", "dict-ctx", word.ctx));
         }
-        const play = toolButton(ICON_SPEAK, "Прослухати");
+        const play = toolButton(ICON_SPEAK, "Прослухати", "r");
         play.hidden = !canSpeak();
         speakButtons.add(play);
         play.addEventListener("click", () => speakSpanish(word.es));
         card.append(info, play);
-        list.append(card);
+        list.append(keys.scope(card));
       });
       panel.append(list);
     }
@@ -1541,17 +1474,21 @@
       const retry = el("button", "btn", "Робота над помилками");
       retry.type = "button";
       retry.addEventListener("click", startVocabMistakes);
+      bind(retry, "enter", "робота над помилками");
       actions.append(retry);
     }
     const again = el("button", "btn secondary", "Новий тест");
     again.type = "button";
     again.addEventListener("click", () => startVocabQuiz());
+    bind(again, vocabSession.mistakes.length ? "n" : "enter", "новий тест");
     const setup = el("button", "btn secondary", "До налаштувань");
     setup.type = "button";
     setup.addEventListener("click", renderVocabSetup);
+    bind(setup, "esc", "до налаштувань");
     const home = el("button", "btn secondary", "До каталогу");
     home.type = "button";
     home.addEventListener("click", renderCatalog);
+    bind(home, "h", "до каталогу");
     actions.append(again, setup, home);
     panel.append(actions);
 
@@ -1559,7 +1496,6 @@
   }
 
   function renderVocabDictionary() {
-    detachQuizKeys();
     view = "vocab-dict";
     playbackRate = vocabSettings.slowSpeech ? 0.75 : 1;
     setTopNav("vocab");
@@ -1586,7 +1522,7 @@
     panel.append(el("div", "field-label", "Статус вивчення"));
     const filterRow = el("div", "chip-row");
     const filterButtons = [];
-    STATUS_FILTERS.forEach((item) => {
+    STATUS_FILTERS.forEach((item, i) => {
       const btn = el("button", "chip" + (statusFilter === item.id ? " active" : ""), item.label);
       btn.type = "button";
       btn.addEventListener("click", () => {
@@ -1594,6 +1530,7 @@
         filterButtons.forEach((b) => b.classList.toggle("active", b === btn));
         paint();
       });
+      bind(btn, String(i + 1), "фільтр");
       filterButtons.push(btn);
       filterRow.append(btn);
     });
@@ -1675,7 +1612,7 @@
             info.append(el("div", "dict-next-review", "Повторення: " + formatReviewWhen(nextAt)));
           }
         }
-        const play = toolButton(ICON_SPEAK, "Прослухати");
+        const play = toolButton(ICON_SPEAK, "Прослухати", "r");
         play.hidden = !canSpeak();
         speakButtons.add(play);
         play.addEventListener("click", () => {
@@ -1683,7 +1620,7 @@
           speakSpanish(word.es);
         });
         card.append(info, play);
-        list.append(card);
+        list.append(keys.scope(card));
       });
     };
     search.addEventListener("input", paint);
@@ -1692,12 +1629,13 @@
     const back = el("button", "btn secondary", "Назад до налаштувань");
     back.type = "button";
     back.addEventListener("click", renderVocabSetup);
+    bind(back, "esc", "назад");
     const actions = el("div", "actions");
     actions.append(back);
+    bind(search, "/", "пошук", { badge: false });
 
     panel.append(search, count, list, actions);
     show(renderSubjectBar(), el("div", "kind", subj.vocabKind), el("h1", null, "Словник"), panel);
-    search.focus();
   }
 
   function initSubjectSelect() {
@@ -1711,11 +1649,13 @@
       select.append(opt);
     });
     select.value = activeSubjectId;
-    select.addEventListener("change", () => selectSubject(select.value));
+    select.addEventListener("change", () => {
+      select.blur();
+      selectSubject(select.value);
+    });
   }
 
   function goNav(section) {
-    detachQuizKeys();
     if (section === "vocab") renderVocabSetup();
     else if (section === "games") renderGames();
     else renderCatalog();
@@ -1745,10 +1685,6 @@
     showKeep,
     onLeave: (fn) => { leaveHook = fn; },
     leave: runLeave,
-    attachKeys: attachRawKeys,
-    detachKeys: detachQuizKeys,
-    hotkeyLegend,
-    withEnterHint,
     toolButton,
     ICON_SPEAK,
     canSpeak,
@@ -1767,6 +1703,12 @@
     setTopNav,
     goCatalog: renderCatalog,
   });
+
+  document.querySelectorAll(".top-nav-btn").forEach((btn, i) => {
+    bind(btn, "alt+" + (i + 1), btn.textContent.toLowerCase());
+  });
+  // Коли панелі тем немає на екрані, Alt+T все одно перемикає тему.
+  keys.global("alt+t", "наступна тема", () => selectSubject(nextSubject().id));
 
   updateXpBox();
   initSubjectSelect();

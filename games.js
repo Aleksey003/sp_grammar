@@ -4,6 +4,10 @@
   const D = window.GamesData;
   const SPRINT_SEC = 60;
   const MIN_ITEMS = 5;
+  const keys = window.Hotkeys;
+  const RIGHT_KEYS = ["q", "w", "e", "a", "s", "d"];
+  // Клавіші слів у «Збери речення». R залишається для прослуховування.
+  const WORD_KEYS = "1234567890qwetyuiopasdfghjkl";
   let ui = null;
   let grammarLevel = "all";
 
@@ -45,7 +49,6 @@
   }
 
   function renderHub() {
-    ui.detachKeys();
     ui.setView("games");
     ui.setTopNav("games");
     const subj = ui.subject();
@@ -55,6 +58,7 @@
     const gramItems = grammarItems({ level: grammarLevel });
     const gramAvail = D.availability(subj, gramItems);
 
+    let tileNumber = 0;
     const tile = (game, count) => {
       const card = el("button", "card game-card");
       card.type = "button";
@@ -71,6 +75,7 @@
       }
       card.append(el("div", "score", line));
       card.addEventListener("click", () => start(game.id, { level: grammarLevel }));
+      keys.bind(card, String(++tileNumber), "гра");
       return card;
     };
 
@@ -82,13 +87,14 @@
 
     nodes.push(el("h2", null, "Граматика"));
     const chips = el("div", "chip-row game-levels");
-    [["all", "Усі рівні"], ...levels.map((k) => [k, LEVELS[k]])].forEach(([id, label]) => {
+    [["all", "Усі рівні"], ...levels.map((k) => [k, LEVELS[k]])].forEach(([id, label], i) => {
       const chip = el("button", "chip" + (grammarLevel === id ? " active" : ""), label);
       chip.type = "button";
       chip.addEventListener("click", () => {
         grammarLevel = id;
         renderHub();
       });
+      keys.bind(chip, "shift+" + (i + 1), "рівень");
       chips.append(chip);
     });
     nodes.push(chips);
@@ -147,7 +153,7 @@
   }
 
   function speakButton(getText) {
-    const btn = ui.toolButton(ui.ICON_SPEAK, "Прослухати");
+    const btn = ui.toolButton(ui.ICON_SPEAK, "Прослухати", "r");
     btn.hidden = !ui.canSpeak();
     ui.speakButtons.add(btn);
     btn.addEventListener("click", () => ui.speakSpanish(getText()));
@@ -162,7 +168,6 @@
   }
 
   function finish(run, big, lines) {
-    ui.detachKeys();
     ui.setView("games-result");
     const key = bestKey(run);
     const prev = Progress.getBest(key);
@@ -190,9 +195,9 @@
     }
     const actions = el("div", "actions");
     actions.append(
-      button("Ще раз", "btn", () => start(run.game.id, run.ctx)),
-      button("До ігор", "btn secondary", renderHub),
-      button("До каталогу", "btn secondary", ui.goCatalog)
+      keys.bind(button("Ще раз", "btn", () => start(run.game.id, run.ctx)), "enter", "ще раз"),
+      keys.bind(button("До ігор", "btn secondary", renderHub), "esc", "до ігор"),
+      keys.bind(button("До каталогу", "btn secondary", ui.goCatalog), "h", "до каталогу")
     );
     panel.append(actions);
     ui.show(el("h1", null, run.game.title), panel);
@@ -229,7 +234,7 @@
     promptRow.append(promptMain);
     let speakBtn = null;
     if (cfg.speak) {
-      speakBtn = ui.toolButton(ui.ICON_SPEAK, "Прослухати");
+      speakBtn = ui.toolButton(ui.ICON_SPEAK, "Прослухати", "r");
       speakBtn.hidden = !ui.canSpeak();
       ui.speakButtons.add(speakBtn);
       speakBtn.addEventListener("click", () => ui.speakSpanish(cfg.speak(round)));
@@ -243,7 +248,9 @@
     const yes = optionButton(1, cfg.labels[0]);
     const no = optionButton(2, cfg.labels[1]);
     list.append(yes, no);
-    panel.append(list, feedback, ui.hotkeyLegend([["1", cfg.labels[0]], ["2", cfg.labels[1]]]));
+    keys.bind(yes, "1", cfg.labels[0].toLowerCase(), { badge: false });
+    keys.bind(no, "2", cfg.labels[1].toLowerCase(), { badge: false });
+    panel.append(list, feedback);
 
     const paint = () => {
       main.textContent = cfg.main(round);
@@ -298,11 +305,6 @@
       clearInterval(timerId);
     });
     paint();
-    ui.attachKeys((e) => {
-      if (e.key === "1") answer(true);
-      else if (e.key === "2") answer(false);
-      else if (e.key.toLowerCase() === "r" && speakBtn) ui.speakSpanish(cfg.speak(round));
-    });
   }
 
   function runWordSprint(run) {
@@ -361,6 +363,9 @@
         const btn = el("button", "opt match-btn", text);
         btn.type = "button";
         btn.addEventListener("click", () => pick(side, idx));
+        const pos = (side === "l" ? btnsL : btnsR).length;
+        if (side === "l") keys.bind(btn, String(pos + 1), "ліва колонка");
+        else keys.bind(btn, RIGHT_KEYS[pos], "права колонка");
         (side === "l" ? btnsL : btnsR).push([idx, btn]);
         return btn;
       };
@@ -423,7 +428,6 @@
       const meta = el("div", "vocab-meta");
       meta.append(timerEl, el("span", "streak-stat", "Помилок: " + errors));
       ui.showKeep(el("div", "kind", "Гра · Лексика"), meta, panel);
-      ui.attachKeys(() => {});
     };
 
     const complete = () => {
@@ -465,7 +469,7 @@
   }
 
   function nextControl(label, go) {
-    const btn = ui.withEnterHint(el("button", "btn", label));
+    const btn = keys.bind(el("button", "btn", label), "enter", "далі");
     btn.type = "button";
     btn.addEventListener("click", go);
     return btn;
@@ -484,7 +488,9 @@
       const row = el("div", "vocab-prompt");
       const pm = el("div", "vocab-prompt-main");
       pm.append(el("div", "question phrase-text", r.word.uk));
-      row.append(pm, speakButton(() => r.word.es));
+      // Поки слово не складене, літера R належить набору, тому прослуховування на Alt+R.
+      const speak = keys.bind(speakButton(() => r.word.es), "alt+r", "прослухати", { badge: false });
+      row.append(pm, speak);
       panel.append(row);
       if (r.word.ctx) panel.append(el("div", "dict-ctx vocab-ctx", r.word.ctx.replace(new RegExp(r.target, "i"), "___")));
 
@@ -514,6 +520,7 @@
       };
       const reveal = (ok) => {
         answered = true;
+        keys.bind(speak, "r", "прослухати", { badge: false });
         Progress.recordVocabWord(r.word.es, ok);
         if (ok) {
           run.score++;
@@ -537,28 +544,27 @@
           reveal(chosen.map((c) => r.letters[c]).join("") === r.target);
         }
       };
-      const clear = button("Скинути", "btn secondary", () => { if (!answered) { chosen.length = 0; paint(); } });
-      const unknown = button("Я не знаю цього слова", "btn secondary", () => { if (!answered) reveal(false); });
+      const clear = keys.bind(button("Скинути", "btn secondary", () => { if (!answered) { chosen.length = 0; paint(); } }), "delete", "скинути");
+      const unknown = keys.bind(button("Я не знаю цього слова", "btn secondary", () => { if (!answered) reveal(false); }), "esc", "не знаю");
       footer.append(clear, unknown);
-      panel.append(slots, pool, feedback, footer, ui.hotkeyLegend([["a-z", "літера"], ["Backspace", "стерти"], ["Esc", "не знаю"], ["R", "прослухати"], ["Enter", "далі"]]));
+      panel.append(slots, pool, feedback, footer);
       ui.showKeep(el("div", "kind", "Гра · Лексика"), meta, bar, panel);
       paint();
-      ui.attachKeys((e) => {
-        if (e.key === "Enter") {
-          if (answered) advance();
-        } else if (e.key === "Backspace") {
-          if (!answered) { chosen.pop(); paint(); }
-        } else if (e.key === "Escape") {
-          if (!answered) reveal(false);
-        } else if (e.key.length === 1 && e.key.toLowerCase() === "r" && answered) {
-          ui.speakSpanish(r.word.es);
-        } else if (e.key.length === 1 && !answered) {
+      // Тут важливий сам символ (e.key), а не фізична клавіша: користувач набирає слово.
+      keys.screen({
+        actions: [
+          { key: "a–z", label: "літера", run: () => {}, when: () => !answered },
+          { key: "backspace", label: "стерти", run: () => { chosen.pop(); paint(); }, when: () => !answered },
+        ],
+        onKey: (combo, e) => {
+          if (answered || e.altKey || e.key.length !== 1) return false;
           const key = D.strip(e.key);
           const free = r.letters.map((ch, idx) => idx).filter((idx) => !chosen.includes(idx));
           const hit = free.find((idx) => r.letters[idx].toLowerCase() === e.key.toLowerCase()) ||
             free.find((idx) => D.strip(r.letters[idx]) === key);
           if (hit !== undefined) add(hit);
-        }
+          return true;
+        },
       });
     });
   }
@@ -610,21 +616,15 @@
         const b = optionButton(k + 1, opt);
         b.addEventListener("click", () => reveal(opt === r.answer, k));
         buttons.push(b);
-        list.append(b);
+        list.append(keys.bind(b, String(k + 1), "вибір", { badge: false }));
       });
-      panel.append(list, feedback, footer, ui.hotkeyLegend([["1-4", "вибір"], ["Esc", "не знаю"], ["R", "прослухати"], ["Enter", "далі"]]));
+      panel.append(list, feedback, footer);
       ui.showKeep(el("div", "kind", "Гра · Лексика"), meta, bar, panel);
-      ui.attachKeys((e) => {
-        if (["1", "2", "3", "4"].includes(e.key)) {
-          const k = parseInt(e.key, 10) - 1;
-          if (!answered && buttons[k]) buttons[k].click();
-        } else if (e.key === "Enter") {
-          if (answered) advance();
-        } else if (e.key === "Escape") {
-          reveal(false, -1);
-        } else if (e.key.toLowerCase() === "r") {
-          ui.speakSpanish(r.word.es);
-        }
+      keys.screen({
+        actions: [
+          { key: "esc", label: "не знаю", run: () => reveal(false, -1), when: () => !answered },
+          { key: "r", label: "прослухати", run: () => ui.speakSpanish(r.word.es) },
+        ],
       });
     });
   }
@@ -663,6 +663,7 @@
           b.type = "button";
           b.disabled = answered || placed.includes(idx);
           b.addEventListener("click", () => add(idx));
+          if (WORD_KEYS[idx]) keys.bind(b, WORD_KEYS[idx], "слово");
           pool.append(b);
         });
       };
@@ -708,22 +709,17 @@
         if (placed.length === r.shuffled.length) check();
       };
       footer.append(
-        button("Скинути", "btn secondary", () => { if (!answered) { placed = placed.slice(0, locked); paint(); } }),
-        button("Я не знаю", "btn secondary", () => { if (!answered) reveal(false); })
+        keys.bind(button("Скинути", "btn secondary", () => { if (!answered) { placed = placed.slice(0, locked); paint(); } }), "delete", "скинути"),
+        keys.bind(button("Я не знаю", "btn secondary", () => { if (!answered) reveal(false); }), "esc", "не знаю")
       );
-      panel.append(slots, pool, feedback, footer, ui.hotkeyLegend([["Backspace", "стерти"], ["Esc", "не знаю"], ["R", "прослухати"], ["Enter", "далі"]]));
+      panel.append(slots, pool, feedback, footer);
       ui.showKeep(el("div", "kind", "Гра · Граматика"), meta, bar, panel);
       paint();
-      ui.attachKeys((e) => {
-        if (e.key === "Enter") {
-          if (answered) advance();
-        } else if (e.key === "Backspace") {
-          if (!answered && placed.length > locked) { placed.pop(); paint(); }
-        } else if (e.key === "Escape") {
-          if (!answered) reveal(false);
-        } else if (e.key.toLowerCase() === "r" && answered) {
-          ui.speak([ui.cleanSpeech(r.item.es)]);
-        }
+      keys.screen({
+        actions: [
+          { key: "backspace", label: "стерти", run: () => { placed.pop(); paint(); }, when: () => !answered && placed.length > locked },
+          { key: "r", label: "прослухати", run: () => ui.speak([ui.cleanSpeech(r.item.es)]), when: () => answered },
+        ],
       });
     });
   }
@@ -748,7 +744,7 @@
       input.autocomplete = "off";
       input.spellcheck = false;
       input.placeholder = "Введіть форму…";
-      const submit = ui.withEnterHint(el("button", "btn", "Перевірити"));
+      const submit = keys.bind(el("button", "btn", "Перевірити"), "enter", "перевірити");
       submit.type = "button";
       form.append(input, submit);
       const hintBtn = button("Підказка (-5 XP)", "btn secondary", () => {
@@ -758,6 +754,7 @@
         hintLine.textContent = "Підказка: " + it.a[0] + "… (" + it.a.length + " символів)";
         input.focus();
       });
+      keys.bind(hintBtn, "alt+h", "підказка");
       const hintLine = el("p", "muted");
       const feedback = el("div", "feedback");
       feedback.hidden = true;
@@ -790,19 +787,10 @@
         reveal(D.checkTyped(input.value, it), input.value);
       };
       submit.addEventListener("click", check);
-      footer.append(hintBtn, button("Я не знаю", "btn secondary", () => { if (!answered) reveal({ ok: false }, ""); }));
-      panel.append(form, hintLine, feedback, footer, ui.hotkeyLegend([["Enter", "перевірити / далі"], ["Esc", "не знаю"]]));
+      footer.append(hintBtn, keys.bind(button("Я не знаю", "btn secondary", () => { if (!answered) reveal({ ok: false }, ""); }), "esc", "не знаю"));
+      panel.append(form, hintLine, feedback, footer);
       ui.showKeep(el("div", "kind", "Гра · Граматика"), meta, bar, panel);
       input.focus();
-      ui.attachKeys((e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          if (answered) advance();
-          else check();
-        } else if (e.key === "Escape") {
-          if (!answered) reveal({ ok: false }, "");
-        }
-      });
     });
   }
 

@@ -20,6 +20,7 @@ POC граматичних тестів з іспанської. Формат у
 | `games.js` | Розділ «Ігри»: каталог, сім ігор, екран результату |
 | `tests/` | Тести `node --test tests/` для `games-data.js` і `progress.js` |
 | `app.js` | Каталог, урок, результат, звук, копіювання, переклад |
+| `hotkeys.js` | Гарячі клавіші та легенда. Кожна нова кнопка отримує клавішу через `Hotkeys.bind` |
 | `progress.js` | Прогрес у `localStorage` і логіка злиття |
 | `sync.js` | Firebase: Google-вхід і синхронізація з Firestore |
 | `firestore.rules` | Правила доступу Firestore |

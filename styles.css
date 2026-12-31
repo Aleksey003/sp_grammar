@@ -414,18 +414,23 @@ ul.compare {
 .opt.dim { opacity: 0.55; }
 
 .hotkeys {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 6px 16px;
   justify-content: center;
-  margin-top: 16px;
-  padding-top: 12px;
+  padding: 8px 16px;
+  max-height: 30vh;
+  overflow: auto;
+  background: var(--card);
   border-top: 1px solid var(--line);
   font-size: 12px;
   color: var(--muted);
 }
 .hotkey-item { display: inline-flex; align-items: center; gap: 6px; }
-kbd, .btn-kbd {
+kbd {
   display: inline-block;
   font: 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   padding: 3px 6px;
@@ -435,20 +440,25 @@ kbd, .btn-kbd {
   color: var(--text);
   box-shadow: 0 1px 0 var(--line);
 }
-.btn-kbd {
-  margin-left: 6px;
+.hk-badge { margin-left: 8px; vertical-align: middle; font-weight: 600; text-transform: none; }
+.card > .hk-badge { position: absolute; top: 10px; right: 10px; margin: 0; }
+.card { position: relative; }
+.choice > .hk-badge, .toggle > .hk-badge { margin-left: auto; }
+.btn .hk-badge {
   background: rgba(255, 255, 255, 0.22);
   border-color: rgba(255, 255, 255, 0.35);
   color: #fff;
   box-shadow: none;
   vertical-align: middle;
 }
-.btn.secondary .btn-kbd {
+.btn.secondary .hk-badge {
   background: #fff;
   border-color: var(--line);
   color: var(--text);
 }
 .unknown-btn { width: 100%; margin-top: 12px; }
+.hk-current { outline: 2px dashed var(--accent); outline-offset: 3px; border-radius: 10px; }
+.card.hk-picked { border-color: var(--accent); box-shadow: 0 0 0 3px #ffd2b8; }
 .vocab-footer {
   display: flex;
   flex-wrap: wrap;
@@ -591,4 +601,13 @@ kbd, .btn-kbd {
   .tile { min-width: 38px; height: 44px; font-size: 18px; }
   .match-cols { gap: 8px; }
   .match-btn { font-size: 14px; padding: 10px 8px; }
+}
+
+/* На вузькому екрані легенда не перекриває контент. На сенсорном клавіші не потрібні. */
+@media (max-width: 544px) {
+  .hotkeys { position: static; max-height: none; }
+  .top .hk-badge { display: none; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .hotkeys, .hk-badge { display: none; }
 }

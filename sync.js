@@ -149,11 +149,13 @@ function start() {
     detach();
     if (user) {
       button.textContent = "Вийти";
+      window.Hotkeys.bind(button, "alt+s", "вийти");
       button.title = user.displayName || user.email || "";
       setStatus("Синхронізація…");
       attach(user);
     } else {
       button.textContent = "Увійти для синхронізації";
+      window.Hotkeys.bind(button, "alt+s", "увійти");
       button.title = "";
       setStatus("");
     }
