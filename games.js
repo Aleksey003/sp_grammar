@@ -1,4 +1,5 @@
-// Розділ «Ігри»: каталог, сім ігор і спільний екран результату.
+// Розділ «Ігри»: каталог, вибір тем граматики, сім перших ігор і спільний екран результату.
+// Решту ігор додає games-more.js через Games.register і Games.kit.
 // Дані для раундів дає games-data.js. Допоміжні функції інтерфейсу передає app.js через Games.init(ui).
 (function () {
   const D = window.GamesData;
@@ -8,20 +9,150 @@
   const RIGHT_KEYS = ["q", "w", "e", "a", "s", "d"];
   // Клавіші слів у «Збери речення». R залишається для прослуховування.
   const WORD_KEYS = "1234567890qwetyuiopasdfghjkl";
+  // Клавіші карток каталогу: спершу цифри, потім літери.
+  const TILE_KEYS = "123456789qweasdfgzxc";
+  const TOPICS_KEY = "sp_grammar_game_topics_v1";
+  const RUNNERS = {};
   let ui = null;
-  let grammarLevel = "all";
+  let topicsOpen = false;
 
   const el = (...args) => ui.el(...args);
   const prefix = () => ui.subject().progressPrefix || "";
-  const bestKey = (run) =>
-    prefix() + "game:" + run.game.id + (run.ctx.lessonIndex !== undefined ? ":l" + run.ctx.lessonIndex : "");
+  const minItems = (game) => game.min || MIN_ITEMS;
+  const wordStatus = (es) => Progress.vocabStatus(es);
+
+  // Рекорд для однієї теми, для рівня і для всіх тем зберігається окремо.
+  // Для довільного набору тем рекорду немає: такі результати не можна порівняти.
+  function bestKey(game, ctx) {
+    const base = prefix() + "game:" + game.id;
+    if (game.kind !== "grammar") return base;
+    if (ctx.lessonIndices) return ctx.lessonIndices.length === 1 ? base + ":l" + ctx.lessonIndices[0] : null;
+    return ctx.level && ctx.level !== "all" ? base + ":lv-" + ctx.level : base;
+  }
   const gameById = (id) => D.GAMES.find((g) => g.id === id);
 
   function grammarItems(ctx) {
     return D.sentenceItems(ui.lessons(), {
       level: ctx && ctx.level,
-      lessonIndex: ctx && ctx.lessonIndex,
+      lessonIndices: ctx && ctx.lessonIndices,
     });
+  }
+
+  // ---------- Вибір тем граматики ----------
+  // Вибір: { level } або { lessonIndices }. Для кожного предмета він свій.
+  function loadTopics() {
+    try {
+      return JSON.parse(localStorage.getItem(TOPICS_KEY)) || {};
+    } catch (err) {
+      return {};
+    }
+  }
+  let topicsStore = loadTopics();
+
+  const subjectLevels = () => Object.keys(LEVELS).filter((k) => ui.lessons().some((l) => l.level === k));
+
+  function selection() {
+    const saved = topicsStore[ui.subject().id] || {};
+    if (Array.isArray(saved.lessonIndices)) {
+      const valid = saved.lessonIndices.filter((i) => Number.isInteger(i) && ui.lessons()[i]);
+      if (valid.length) return { lessonIndices: valid };
+    }
+    return { level: subjectLevels().includes(saved.level) ? saved.level : "all" };
+  }
+
+  function setSelection(next) {
+    topicsStore = { ...topicsStore, [ui.subject().id]: next };
+    try {
+      localStorage.setItem(TOPICS_KEY, JSON.stringify(topicsStore));
+    } catch (err) {
+      // Без localStorage вибір діє до закриття сторінки.
+    }
+  }
+
+  function selectionLabel(ctx) {
+    if (!ctx.lessonIndices) return ctx.level && ctx.level !== "all" ? LEVELS[ctx.level] : "Усі теми";
+    const names = ctx.lessonIndices.map((i) => ui.lessons()[i].title);
+    return names.length > 3 ? names.slice(0, 3).join(", ") + " і ще " + (names.length - 3) : names.join(", ");
+  }
+
+  function topicPanel(onChange) {
+    const panel = el("div", "panel topic-panel");
+    const summary = el("p", "topic-summary");
+    const chips = el("div", "chip-row");
+    const boxes = [];
+    const chipNodes = [["all", "Усі теми"], ...subjectLevels().map((k) => [k, LEVELS[k]])].map(([id, label], i) => {
+      const chip = button(label, "chip", () => change({ level: id }));
+      keys.bind(chip, "shift+" + (i + 1), "рівень");
+      chips.append(chip);
+      return [id, chip];
+    });
+
+    const body = el("div", "topic-body");
+    const search = el("input", "search-input");
+    search.type = "search";
+    search.placeholder = "Пошук теми…";
+    search.setAttribute("aria-label", "Пошук теми");
+    keys.bind(search, "/", "пошук теми", { badge: false });
+    const list = el("div", "topic-list");
+    const groups = subjectLevels().map((level) => {
+      const group = el("div", "topic-group");
+      group.append(el("div", "field-label", LEVELS[level]));
+      ui.lessons().forEach((lesson, index) => {
+        if (lesson.level !== level) return;
+        const row = el("label", "topic-row");
+        const box = el("input");
+        box.type = "checkbox";
+        box.addEventListener("change", () => {
+          const picked = boxes.filter((b) => b.box.checked).map((b) => b.index).sort((a, b) => a - b);
+          change(picked.length ? { lessonIndices: picked } : { level: "all" });
+        });
+        row.append(box, el("span", "topic-num", String(index + 1)), el("span", null, lesson.title));
+        boxes.push({ box, index, row, text: D.strip(index + 1 + " " + lesson.title) });
+        group.append(row);
+      });
+      list.append(group);
+      return group;
+    });
+    const none = el("p", "muted", "Тем не знайдено.");
+    none.hidden = true;
+    search.addEventListener("input", () => {
+      const q = D.strip(search.value);
+      boxes.forEach((b) => { b.row.hidden = !b.text.includes(q); });
+      groups.forEach((g) => { g.hidden = !g.querySelector(".topic-row:not([hidden])"); });
+      none.hidden = groups.some((g) => !g.hidden);
+    });
+    body.append(search, list, none);
+
+    const toggle = button("", "btn secondary", () => {
+      topicsOpen = !topicsOpen;
+      paint();
+      if (topicsOpen) search.focus();
+    });
+
+    const paint = () => {
+      const sel = selection();
+      summary.textContent = "Обрано: " + selectionLabel(sel);
+      chipNodes.forEach(([id, chip]) => {
+        const active = !sel.lessonIndices && sel.level === id;
+        chip.classList.toggle("active", active);
+        chip.setAttribute("aria-pressed", String(active));
+      });
+      boxes.forEach((b) => { b.box.checked = Boolean(sel.lessonIndices && sel.lessonIndices.includes(b.index)); });
+      body.hidden = !topicsOpen;
+      toggle.textContent = topicsOpen ? "Згорнути список" : "Вибрати теми (" + boxes.length + ")";
+      toggle.setAttribute("aria-expanded", String(topicsOpen));
+      keys.bind(toggle, "t", "вибір тем");
+    };
+    const change = (next) => {
+      setSelection(next);
+      paint();
+      onChange();
+    };
+    const actions = el("div", "actions");
+    actions.append(toggle);
+    panel.append(el("div", "kind", "Теми граматики"), summary, chips, actions, body);
+    paint();
+    return panel;
   }
 
   // ---------- Каталог ----------
@@ -52,83 +183,69 @@
     ui.setView("games");
     ui.setTopNav("games");
     const subj = ui.subject();
-    const levels = Object.keys(typeof LEVELS !== "undefined" ? LEVELS : {}).filter((k) => ui.lessons().some((l) => l.level === k));
-    if (grammarLevel !== "all" && !levels.includes(grammarLevel)) grammarLevel = "all";
-    const vocabAvail = D.availability(subj, []);
-    const gramItems = grammarItems({ level: grammarLevel });
-    const gramAvail = D.availability(subj, gramItems);
 
-    let tileNumber = 0;
-    const tile = (game, count) => {
+    const tile = (game, count, ctx) => {
       const card = el("button", "card game-card");
       card.type = "button";
-      card.append(el("div", "num", game.kind === "vocab" ? "Лексика" : "Граматика"));
+      card.append(el("div", "num", game.kind === "vocab" ? "Лексика · Слів: " + count : "Граматика · Вправ: " + count));
       card.append(el("div", "name", game.title));
-      const best = Progress.getBest(prefix() + "game:" + game.id);
+      const key = bestKey(game, ctx);
+      const best = key === null ? undefined : Progress.getBest(key);
       let line = game.hint;
-      if (count < MIN_ITEMS) {
+      if (count < minItems(game)) {
         line = "Замало матеріалу";
+        card.disabled = true;
+      } else if (game.audio && !ui.canSpeak()) {
+        line = "Потрібен звук";
         card.disabled = true;
       } else if (best !== undefined) {
         line = "Рекорд: " + best + " · " + game.hint;
         card.classList.add("done");
       }
       card.append(el("div", "score", line));
-      card.addEventListener("click", () => start(game.id, { level: grammarLevel }));
-      keys.bind(card, String(++tileNumber), "гра");
+      card.addEventListener("click", () => start(game.id, ctx));
+      keys.bind(card, TILE_KEYS[D.GAMES.indexOf(game)], "гра");
       return card;
     };
 
-    const nodes = [ui.renderSubjectBar(), el("h1", null, "Ігри · " + subj.shortTitle), xpPanel()];
-    nodes.push(el("h2", null, "Лексика"));
+    const vocabAvail = D.availability(subj, []);
     const vGrid = el("div", "grid");
-    D.GAMES.filter((g) => g.kind === "vocab").forEach((g) => vGrid.append(tile(g, vocabAvail[g.id])));
-    nodes.push(vGrid);
+    vGrid.append(...D.GAMES.filter((g) => g.kind === "vocab").map((g) => tile(g, vocabAvail[g.id], {})));
 
-    nodes.push(el("h2", null, "Граматика"));
-    const chips = el("div", "chip-row game-levels");
-    [["all", "Усі рівні"], ...levels.map((k) => [k, LEVELS[k]])].forEach(([id, label], i) => {
-      const chip = el("button", "chip" + (grammarLevel === id ? " active" : ""), label);
-      chip.type = "button";
-      chip.addEventListener("click", () => {
-        grammarLevel = id;
-        renderHub();
-      });
-      keys.bind(chip, "shift+" + (i + 1), "рівень");
-      chips.append(chip);
-    });
-    nodes.push(chips);
     const gGrid = el("div", "grid");
-    D.GAMES.filter((g) => g.kind === "grammar").forEach((g) => gGrid.append(tile(g, gramAvail[g.id])));
-    nodes.push(gGrid);
-    ui.show(...nodes);
+    const paintGrammar = () => {
+      const ctx = selection();
+      const avail = D.availability({ vocabulary: [] }, grammarItems(ctx));
+      gGrid.replaceChildren(...D.GAMES.filter((g) => g.kind === "grammar").map((g) => tile(g, avail[g.id], ctx)));
+    };
+    paintGrammar();
+
+    ui.show(
+      ui.renderSubjectBar(), el("h1", null, "Ігри · " + subj.shortTitle), xpPanel(),
+      el("h2", null, "Лексика"), vGrid,
+      el("h2", null, "Граматика"), topicPanel(paintGrammar), gGrid
+    );
   }
 
   // Ігри, доступні для окремого уроку (кнопки на екрані результату).
   function lessonGames(lessonIndex) {
-    const items = grammarItems({ lessonIndex });
+    const items = grammarItems({ lessonIndices: [lessonIndex] });
     const avail = D.availability({ vocabulary: [], lessons: [] }, items);
-    return ["order", "fill"].filter((id) => avail[id] >= MIN_ITEMS).map(gameById);
+    return ["order", "fill", "find-error", "survive"].map(gameById).filter((g) => avail[g.id] >= minItems(g));
   }
 
   function startLessonGame(gameId, lessonIndex) {
-    start(gameId, { lessonIndex });
+    start(gameId, { lessonIndices: [lessonIndex] });
   }
 
   function start(id, ctx) {
-    ctx = ctx || {};
     const game = gameById(id);
     ui.setView("games-play");
     ui.setTopNav("games");
-    const run = { game, ctx, xp: 0, score: 0, total: 0, correct: 0, mistakes: [] };
-    if (id === "word-sprint") runWordSprint(run);
-    else if (id === "gram-sprint") runGramSprint(run);
-    else if (id === "match") runMatch(run);
-    else if (id === "spell") runSpell(run);
-    else if (id === "cloze") runCloze(run);
-    else if (id === "order") runOrder(run);
-    else if (id === "fill") runFill(run);
+    RUNNERS[id]({ game, ctx: ctx || {}, xp: 0, score: 0, total: 0, correct: 0, mistakes: [] });
   }
+
+  const singleTopic = (run) => Boolean(run.ctx.lessonIndices && run.ctx.lessonIndices.length === 1);
 
   // ---------- Спільні помічники ----------
   const award = (run, n) => {
@@ -136,6 +253,11 @@
       run.xp += n;
       Progress.addXp(n);
     }
+  };
+
+  // Одна й та сама помилка потрапляє в список один раз.
+  const addMistake = (run, m) => {
+    if (!run.mistakes.some((x) => x.title === m.title)) run.mistakes.push(m);
   };
 
   function button(label, cls, onClick) {
@@ -169,14 +291,16 @@
 
   function finish(run, big, lines) {
     ui.setView("games-result");
-    const key = bestKey(run);
-    const prev = Progress.getBest(key);
-    Progress.recordLesson(key, run.score);
+    const key = bestKey(run.game, run.ctx);
+    const prev = key === null ? undefined : Progress.getBest(key);
+    if (key !== null) Progress.recordLesson(key, run.score);
     const panel = el("div", "panel");
     panel.append(el("div", "kind", "Результат"), el("div", "big", big));
     (lines || []).forEach((t) => panel.append(el("p", null, t)));
     panel.append(el("p", "game-xp", "+" + run.xp + " XP"));
-    if (run.score > 0 && (prev === undefined || run.score > prev)) {
+    if (run.game.kind === "grammar") panel.append(el("p", "muted", "Теми: " + selectionLabel(run.ctx)));
+    if (key === null) panel.append(el("p", "muted", "Для набору з кількох тем рекорд не зберігається."));
+    else if (run.score > 0 && (prev === undefined || run.score > prev)) {
       panel.append(el("p", "vocab-notice", prev === undefined ? "Перший результат записано." : "Новий рекорд!"));
     }
     if (run.mistakes.length) {
@@ -210,7 +334,7 @@
     const queue = [];
     const nextRound = () => {
       if (!queue.length) cfg.refill().forEach((r) => queue.push(r));
-      return queue.pop();
+      return queue.shift();
     };
     let round = nextRound();
     let streak = 0;
@@ -271,7 +395,7 @@
         streak = 0;
         mult = 1;
         const m = cfg.mistake(round);
-        run.mistakes.push(m);
+        addMistake(run, m);
         feedback.className = "feedback bad";
         feedback.textContent = m.title + (m.sub ? " — " + m.sub : "");
         feedback.hidden = false;
@@ -311,7 +435,7 @@
     const vocab = ui.vocab();
     runSprint(run, {
       labels: ["Так", "Ні"],
-      refill: () => D.shuffle(vocab).map((w) => D.wordSprintRound(w, vocab)),
+      refill: () => D.prioritize(vocab, undefined, wordStatus).map((w) => D.wordSprintRound(w, vocab)),
       main: (r) => r.word.es,
       sub: (r) => "= " + r.shown + " ?",
       speak: (r) => r.word.es,
@@ -325,6 +449,8 @@
       labels: ["Правильно", "Помилка"],
       refill: () => D.shuffle(items).map((it) => D.gramSprintRound(it)),
       main: (r) => r.text,
+      // Тема й особа потрібні: без них кілька форм можуть бути правильними.
+      sub: (r) => "Тема: " + r.item.topic + (r.item.hint ? " · " + r.item.hint : ""),
       mistake: (r) => ({
         title: r.text,
         sub: r.isCorrect ? "Це було правильно" : "Правильно: " + r.correctText,
@@ -335,13 +461,14 @@
 
   // ---------- Знайди пару ----------
   function runMatch(run) {
-    const boards = D.matchBoards(ui.vocab(), 2, 6);
+    const boards = D.matchBoards(ui.vocab(), 2, 6, undefined, wordStatus);
     const totalPairs = boards.reduce((n, b) => n + b.length, 0);
     let boardIdx = 0;
     let errors = 0;
     let alive = true;
     const startedAt = Date.now();
     const timerEl = el("span", "review-timer", "0 с");
+    const errorsEl = el("span", "streak-stat", "Помилок: 0");
     const timerId = setInterval(() => {
       timerEl.textContent = Math.floor((Date.now() - startedAt) / 1000) + " с";
     }, 500);
@@ -408,12 +535,13 @@
           }
         } else {
           errors++;
-          run.mistakes.push({ title: board[a].es, sub: board[a].uk });
+          errorsEl.textContent = "Помилок: " + errors;
+          addMistake(run, { title: board[a].es, sub: board[a].uk });
           const x = find(btnsL, a);
           const y = find(btnsR, b);
           [x, y].forEach((n) => n.classList.add("wrong"));
           setTimeout(() => {
-            [x, y].forEach((n) => n.classList.remove("wrong", "sel"));
+            [x, y].forEach((n) => n.classList.remove("wrong"));
           }, 450);
         }
         mark();
@@ -426,7 +554,7 @@
         cols
       );
       const meta = el("div", "vocab-meta");
-      meta.append(timerEl, el("span", "streak-stat", "Помилок: " + errors));
+      meta.append(timerEl, errorsEl);
       ui.showKeep(el("div", "kind", "Гра · Лексика"), meta, panel);
     };
 
@@ -434,7 +562,7 @@
       clearInterval(timerId);
       const sec = Math.floor((Date.now() - startedAt) / 1000);
       run.score = Math.max(0, totalPairs - errors);
-      finish(run, totalPairs - errors < 0 ? "0" : run.score + " з " + totalPairs, [
+      finish(run, run.score + " з " + totalPairs, [
         "Час: " + sec + " с · Помилок: " + errors,
       ]);
     };
@@ -477,101 +605,108 @@
 
   // ---------- Збери слово ----------
   function runSpell(run) {
-    const rounds = D.spellRounds(ui.vocab(), 8);
+    const rounds = D.spellRounds(ui.vocab(), 8, undefined, wordStatus);
     stepper(run, rounds, (r, i, advance) => {
-      let answered = false;
-      const chosen = [];
-      const last = i === rounds.length - 1;
-      const { meta, bar } = quizFrame(run, i, rounds.length);
-      const panel = el("div", "panel");
-      panel.append(el("div", "kind", "Складіть слово іспанською"));
-      const row = el("div", "vocab-prompt");
-      const pm = el("div", "vocab-prompt-main");
-      pm.append(el("div", "question phrase-text", r.word.uk));
-      // Поки слово не складене, літера R належить набору, тому прослуховування на Alt+R.
-      const speak = keys.bind(speakButton(() => r.word.es), "alt+r", "прослухати", { badge: false });
-      row.append(pm, speak);
-      panel.append(row);
-      if (r.word.ctx) panel.append(el("div", "dict-ctx vocab-ctx", r.word.ctx.replace(new RegExp(r.target, "i"), "___")));
-
-      const slots = el("div", "tile-row slots");
-      const pool = el("div", "tile-row");
-      const feedback = el("div", "feedback");
-      feedback.hidden = true;
-      const footer = el("div", "actions");
-
-      const paint = () => {
-        slots.replaceChildren();
-        r.letters.forEach((_, p) => {
-          const idx = chosen[p];
-          const b = el("button", "tile slot" + (idx === undefined ? " empty" : ""), idx === undefined ? "" : r.letters[idx]);
-          b.type = "button";
-          if (idx !== undefined && !answered) b.addEventListener("click", () => { chosen.splice(p, 1); paint(); });
-          slots.append(b);
-        });
-        pool.replaceChildren();
-        r.letters.forEach((ch, idx) => {
-          const b = el("button", "tile", ch);
-          b.type = "button";
-          b.disabled = answered || chosen.includes(idx);
-          b.addEventListener("click", () => add(idx));
-          pool.append(b);
-        });
-      };
-      const reveal = (ok) => {
-        answered = true;
-        keys.bind(speak, "r", "прослухати", { badge: false });
+      spellRound(run, r, i, rounds.length, advance, (ok) => {
         Progress.recordVocabWord(r.word.es, ok);
-        if (ok) {
-          run.score++;
-          award(run, 10);
-        } else {
-          run.mistakes.push({ title: r.word.es, sub: r.word.uk });
-        }
-        slots.classList.add(ok ? "ok" : "bad");
-        feedback.className = "feedback " + (ok ? "ok" : "bad");
-        feedback.textContent = ok ? "Правильно! +10 XP" : "Правильно: " + r.target + " — " + r.word.uk;
-        feedback.hidden = false;
-        ui.speakSpanish(r.word.es);
-        footer.replaceChildren(nextControl(last ? "Показати результат" : "Далі", advance));
-        paint();
-      };
-      const add = (idx) => {
-        if (answered || chosen.includes(idx)) return;
-        chosen.push(idx);
-        paint();
-        if (chosen.length === r.letters.length) {
-          reveal(chosen.map((c) => r.letters[c]).join("") === r.target);
-        }
-      };
-      const clear = keys.bind(button("Скинути", "btn secondary", () => { if (!answered) { chosen.length = 0; paint(); } }), "delete", "скинути");
-      const unknown = keys.bind(button("Я не знаю цього слова", "btn secondary", () => { if (!answered) reveal(false); }), "esc", "не знаю");
-      footer.append(clear, unknown);
-      panel.append(slots, pool, feedback, footer);
-      ui.showKeep(el("div", "kind", "Гра · Лексика"), meta, bar, panel);
-      paint();
-      // Тут важливий сам символ (e.key), а не фізична клавіша: користувач набирає слово.
-      keys.screen({
-        actions: [
-          { key: "a–z", label: "літера", run: () => {}, when: () => !answered },
-          { key: "backspace", label: "стерти", run: () => { chosen.pop(); paint(); }, when: () => !answered },
-        ],
-        onKey: (combo, e) => {
-          if (answered || e.altKey || e.key.length !== 1) return false;
-          const key = D.strip(e.key);
-          const free = r.letters.map((ch, idx) => idx).filter((idx) => !chosen.includes(idx));
-          const hit = free.find((idx) => r.letters[idx].toLowerCase() === e.key.toLowerCase()) ||
-            free.find((idx) => D.strip(r.letters[idx]) === key);
-          if (hit !== undefined) add(hit);
-          return true;
-        },
+        if (ok) run.score++;
       });
+    });
+  }
+
+  // Екран «скласти слово з літер». Його використовує і «Брейншторм».
+  function spellRound(run, r, i, total, advance, onResult) {
+    let answered = false;
+    const chosen = [];
+    const last = i === total - 1;
+    const { meta, bar } = quizFrame(run, i, total);
+    const panel = el("div", "panel");
+    panel.append(el("div", "kind", "Складіть слово іспанською"));
+    const row = el("div", "vocab-prompt");
+    const pm = el("div", "vocab-prompt-main");
+    pm.append(el("div", "question phrase-text", r.word.uk));
+    // Поки слово не складене, літера R належить набору, тому прослуховування на Alt+R.
+    const speak = keys.bind(speakButton(() => r.word.es), "alt+r", "прослухати", { badge: false });
+    row.append(pm, speak);
+    panel.append(row);
+    if (r.word.ctx) panel.append(el("div", "dict-ctx vocab-ctx", D.maskWord(r.word.ctx, r.target)));
+
+    const slots = el("div", "tile-row slots");
+    const pool = el("div", "tile-row");
+    const feedback = el("div", "feedback");
+    feedback.hidden = true;
+    const footer = el("div", "actions");
+
+    const paint = () => {
+      slots.replaceChildren();
+      r.letters.forEach((_, p) => {
+        const idx = chosen[p];
+        const b = el("button", "tile slot" + (idx === undefined ? " empty" : ""), idx === undefined ? "" : r.letters[idx]);
+        b.type = "button";
+        if (idx !== undefined && !answered) b.addEventListener("click", () => { chosen.splice(p, 1); paint(); });
+        slots.append(b);
+      });
+      pool.replaceChildren();
+      r.letters.forEach((ch, idx) => {
+        const b = el("button", "tile", ch);
+        b.type = "button";
+        b.disabled = answered || chosen.includes(idx);
+        b.addEventListener("click", () => add(idx));
+        pool.append(b);
+      });
+    };
+    const reveal = (ok) => {
+      answered = true;
+      keys.bind(speak, "r", "прослухати", { badge: false });
+      onResult(ok);
+      if (ok) {
+        award(run, 10);
+      } else {
+        addMistake(run, { title: r.word.es, sub: r.word.uk });
+      }
+      slots.classList.add(ok ? "ok" : "bad");
+      feedback.className = "feedback " + (ok ? "ok" : "bad");
+      feedback.textContent = ok ? "Правильно! +10 XP" : "Правильно: " + r.target + " — " + r.word.uk;
+      feedback.hidden = false;
+      ui.speakSpanish(r.word.es);
+      footer.replaceChildren(nextControl(last ? "Показати результат" : "Далі", advance));
+      paint();
+    };
+    const add = (idx) => {
+      if (answered || chosen.includes(idx)) return;
+      chosen.push(idx);
+      paint();
+      if (chosen.length === r.letters.length) {
+        reveal(chosen.map((c) => r.letters[c]).join("") === r.target);
+      }
+    };
+    const clear = keys.bind(button("Скинути", "btn secondary", () => { if (!answered) { chosen.length = 0; paint(); } }), "delete", "скинути");
+    const unknown = keys.bind(button("Я не знаю цього слова", "btn secondary", () => { if (!answered) reveal(false); }), "esc", "не знаю");
+    footer.append(clear, unknown);
+    panel.append(slots, pool, feedback, footer);
+    ui.showKeep(el("div", "kind", "Гра · Лексика"), meta, bar, panel);
+    paint();
+    // Тут важливий сам символ (e.key), а не фізична клавіша: користувач набирає слово.
+    keys.screen({
+      actions: [
+        { key: "a–z", label: "літера", run: () => {}, when: () => !answered },
+        { key: "backspace", label: "стерти", run: () => { chosen.pop(); paint(); }, when: () => !answered },
+      ],
+      onKey: (combo, e) => {
+        if (answered || e.altKey || e.key.length !== 1) return false;
+        const key = D.strip(e.key);
+        const free = r.letters.map((ch, idx) => idx).filter((idx) => !chosen.includes(idx));
+        const hit = free.find((idx) => r.letters[idx].toLowerCase() === e.key.toLowerCase()) ||
+          free.find((idx) => D.strip(r.letters[idx]) === key);
+        if (hit !== undefined) add(hit);
+        return true;
+      },
     });
   }
 
   // ---------- Слово в контексті ----------
   function runCloze(run) {
-    const rounds = D.clozeRounds(ui.vocab(), 10);
+    const rounds = D.clozeRounds(ui.vocab(), 10, undefined, wordStatus);
     stepper(run, rounds, (r, i, advance) => {
       let answered = false;
       const last = i === rounds.length - 1;
@@ -604,7 +739,7 @@
           run.score++;
           award(run, 5);
         } else {
-          run.mistakes.push({ title: r.word.es, sub: r.word.uk, note: r.word.ctx });
+          addMistake(run, { title: r.word.es, sub: r.word.uk, note: r.word.ctx });
         }
         feedback.className = "feedback " + (ok ? "ok" : "bad");
         feedback.textContent = ok ? "Правильно! +5 XP" : "Правильно: " + r.answer + " — " + r.word.uk;
@@ -630,8 +765,9 @@
   }
 
   // ---------- Збери речення ----------
-  function runOrder(run) {
-    const rounds = D.orderRounds(grammarItems(run.ctx), run.ctx.lessonIndex !== undefined ? 6 : 8);
+  // listen: true — речення звучить, а переклад відкривається лише за потреби.
+  function runOrder(run, listen) {
+    const rounds = D.orderRounds(grammarItems(run.ctx), singleTopic(run) ? 6 : 8);
     stepper(run, rounds, (r, i, advance) => {
       let answered = false;
       let attempt = 1;
@@ -639,8 +775,24 @@
       const last = i === rounds.length - 1;
       const { meta, bar } = quizFrame(run, i, rounds.length);
       const panel = el("div", "panel");
-      panel.append(el("div", "kind", "Складіть речення іспанською"));
-      panel.append(el("div", "question", r.item.tr));
+      const say = () => ui.speak([ui.cleanSpeech(r.item.full)]);
+      panel.append(el("div", "kind", listen ? "Прослухайте й складіть речення" : "Складіть речення іспанською"));
+      const question = el("div", "question", r.item.tr);
+      if (listen) {
+        const row = el("div", "vocab-prompt");
+        const main = el("div", "vocab-prompt-main");
+        const showTr = button("Показати переклад", "linkish", () => {
+          question.hidden = false;
+          showTr.hidden = true;
+        });
+        keys.bind(showTr, "alt+h", "переклад", { badge: false });
+        question.hidden = true;
+        main.append(el("div", "listen-prompt", "Слухайте речення"), question, showTr);
+        const play = ui.toolButton(ui.ICON_SPEAK, "Прослухати", "r");
+        play.addEventListener("click", say);
+        row.append(main, play);
+        panel.append(row);
+      } else panel.append(question);
       const slots = el("div", "tile-row slots words");
       const pool = el("div", "tile-row words");
       const feedback = el("div", "feedback");
@@ -676,12 +828,13 @@
           award(run, gain);
           feedback.textContent = "Правильно! +" + gain + " XP";
         } else {
-          run.mistakes.push({ title: r.item.es, sub: r.item.tr, note: firstLines(r.item.e, 2) });
+          addMistake(run, { title: r.item.es, sub: r.item.tr, note: firstLines(r.item.e, 2) });
           feedback.textContent = "Правильно: " + r.item.es;
         }
         feedback.className = "feedback " + (ok ? "ok" : "bad");
         feedback.hidden = false;
-        ui.speak([ui.cleanSpeech(r.item.es)]);
+        question.hidden = false;
+        say();
         footer.replaceChildren(nextControl(last ? "Показати результат" : "Далі", advance));
         paint();
       };
@@ -718,15 +871,16 @@
       keys.screen({
         actions: [
           { key: "backspace", label: "стерти", run: () => { placed.pop(); paint(); }, when: () => !answered && placed.length > locked },
-          { key: "r", label: "прослухати", run: () => ui.speak([ui.cleanSpeech(r.item.es)]), when: () => answered },
+          { key: "r", label: "прослухати", run: say, when: () => answered },
         ],
       });
+      if (listen) say();
     });
   }
 
   // ---------- Впиши форму ----------
   function runFill(run) {
-    const rounds = D.fillRounds(grammarItems(run.ctx), run.ctx.lessonIndex !== undefined ? 8 : 10);
+    const rounds = D.fillRounds(grammarItems(run.ctx), singleTopic(run) ? 8 : 10);
     stepper(run, rounds, (r, i, advance) => {
       let answered = false;
       let hinted = false;
@@ -765,7 +919,7 @@
         input.disabled = true;
         submit.disabled = true;
         hintBtn.disabled = true;
-        q.textContent = it.es;
+        q.textContent = it.full;
         if (res.ok) {
           run.score++;
           const gain = hinted ? 5 : 10;
@@ -773,12 +927,12 @@
           feedback.textContent =
             (res.accentOnly ? "Правильно, але пишіть з наголосом: «" + it.a + "». " : "Правильно! ") + "+" + gain + " XP";
         } else {
-          run.mistakes.push({ title: it.es, sub: it.tr, note: firstLines(it.e, 2) });
+          addMistake(run, { title: it.full, sub: it.tr, note: firstLines(it.e, 2) });
           feedback.textContent = (typed ? "Неправильно. " : "") + "Правильно: «" + it.a + "». " + firstLines(it.e, 1);
         }
         feedback.className = "feedback " + (res.ok ? "ok" : "bad");
         feedback.hidden = false;
-        ui.speak([ui.cleanSpeech(it.es)]);
+        ui.speak([ui.cleanSpeech(it.full)]);
         footer.replaceChildren(nextControl(last ? "Показати результат" : "Далі", advance));
         footer.firstChild.focus();
       };
@@ -794,10 +948,28 @@
     });
   }
 
+  Object.assign(RUNNERS, {
+    "word-sprint": runWordSprint,
+    "gram-sprint": runGramSprint,
+    match: runMatch,
+    spell: runSpell,
+    cloze: runCloze,
+    order: (run) => runOrder(run, false),
+    "listen-order": (run) => runOrder(run, true),
+    fill: runFill,
+  });
+
   window.Games = {
     init(u) {
       ui = u;
       return { renderHub, lessonGames, startLessonGame };
+    },
+    register: (id, runner) => { RUNNERS[id] = runner; },
+    // Спільні частини для games-more.js.
+    kit: {
+      ui: () => ui,
+      el, grammarItems, singleTopic, wordStatus, award, addMistake, button, optionButton, speakButton,
+      finish, firstLines, stepper, quizFrame, nextControl, spellRound,
     },
   };
 })();
