@@ -10,7 +10,7 @@ window.SUBJECTS = [
     tagline: "Іспанська для уроків із інструктором мотошколи на pista",
     vocabKind: "Лексика · DGT Pista (A2)",
     vocabHeading: "Слова для pista",
-    vocabHint: "Натисніть динамік, щоб прослухати іспанську вимову. Під перекладом — уривок з відео (контекст).",
+    vocabHint: "Натисніть динамік, щоб прослухати іспанську вимову. Під перекладом — приклад із майданчика.",
     progressPrefix: "",
     lessons: typeof LESSONS !== "undefined" ? LESSONS : [],
     vocabulary: typeof VOCABULARY !== "undefined" ? VOCABULARY : [],
