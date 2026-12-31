@@ -19,8 +19,8 @@
       title: "Ser y estar (документи й аудиторія)",
       rule: "Ser описує суть, роль і вимоги. Estar описує місцезнаходження аудиторії та стан документа (en vigor / caducado).",
       rules: [
-        "Дієслова ser і estar обидва означають «бути», але в адміністративних ситуаціях у DGT їх не можна плутати. Ser називає суть, роль людини, тип іспиту чи правило (Soy aspirante, El examen es escrito, El NIE original es obligatorio).",
-        "Estar називає місце (El aula está en la segunda planta, El documento está sobre la mesa) та актуальний стан документа чи людини (Mi NIE está en vigor, El pasaporte está caducado, Estoy en la lista).",
+        "Дієслова ser і estar обидва означають «бути», але в адміністративних ситуаціях у DGT їх не можна плутати. Ser називає суть, роль людини, тип іспиту чи правило (Soy aspirante, El examen es escrito, El documento de identidad original es obligatorio).",
+        "Estar називає місце (El aula está en la segunda planta, El documento está sobre la mesa) та актуальний стан документа чи людини (Mi documento está en vigor, El pasaporte está caducado, Estoy en la lista).",
       ],
       compare: [
         "УКР: у теперішньому часі зв'язку «є» зазвичай пропускають («Мій NIE чинний», «Аудиторія на другому поверсі»). В іспанській дієслово потрібне завжди: Mi NIE está en vigor, El aula está en la segunda planta.",
@@ -37,16 +37,19 @@
       mistakes: [
         "Місце аудиторії чи центру іспитів завжди передає estar: «El aula está aquí», а не «es aquí».",
         "Стан документа (en vigor, caducado, firmado, relleno) передає estar, а не ser.",
+        "На іспит приносять documento de identidad (DNI, TIE або pasaporte); NIE — це номер на документі іноземця, а не назва самого документа.",
       ],
       example: "Soy aspirante. El aula de examen está en la segunda planta.",
       exampleTr: "Я кандидат. Екзаменаційна аудиторія розташована на другому поверсі.",
       examples: [
-        "Mi NIE original está en vigor y está sobre la mesa.",
-        "El examen teórico es escrito y es obligatorio traer bolígrafo.",
+        "Mi documento de identidad está en vigor y está sobre la mesa.",
+        "El examen teórico es escrito y es obligatorio traer un bolígrafo azul o negro.",
+        "El número de NIE figura en mi TIE, pero traigo el documento original.",
       ],
       examplesTr: [
-        "Мій оригінал NIE чинний і лежить на столі.",
-        "Теоретичний іспит письмовий, і обов'язково принести ручку.",
+        "Мій документ, що посвідчує особу, чинний і лежить на столі.",
+        "Теоретичний іспит письмовий, і обов'язково принести синю або чорну ручку.",
+        "Номер NIE зазначений у моїй TIE, але я приношу оригінал документа.",
       ],
       ex: [
         TG(
@@ -186,10 +189,12 @@
       examples: [
         "¿Tiene usted bolígrafo azul o negro?",
         "En el aula no hay descanso durante la prueba.",
+        "Hay tres funcionarios en la mesa de entrada del centro.",
       ],
       examplesTr: [
         "У вас є синя чи чорна ручка?",
         "В аудиторії немає перерви під час іспиту.",
+        "Біля входу в центр за столом сидять троє працівників.",
       ],
       ex: [
         TG(
@@ -328,10 +333,12 @@
       examples: [
         "Los datos personales y las respuestas se escriben con bolígrafo.",
         "La solicitud y el justificante están en la carpeta.",
+        "Una casilla en blanco cuenta como un fallo en el teórico común.",
       ],
       examplesTr: [
         "Персональні дані та відповіді пишуться ручкою.",
         "Заява та квитанція лежать у папці.",
+        "Порожня клітинка зараховується як помилка в загальній теорії.",
       ],
       ex: [
         TG(
@@ -471,10 +478,12 @@
       examples: [
         "El examinador comprueba la identidad y pasa lista.",
         "Escribimos los apellidos en mayúsculas.",
+        "El funcionario explica las normas antes de dar la señal.",
       ],
       examplesTr: [
         "Екзаменатор перевіряє особу й робить перекличку.",
         "Ми пишемо прізвища великими літерами.",
+        "Працівник пояснює правила перед тим, як дати сигнал.",
       ],
       ex: [
         TG(
@@ -562,7 +571,7 @@
           "Vengo a hacer el examen teórico escrito.",
           "Viene a hacer el examen teórico escrito.",
           "Venimos a hacer el examen teórico escrito.",
-          "З якого питання ви прийшли сьогодні до управління?",
+          "Навіщо ви сьогодні прийшли до управління?",
           "Відповідь від себе («я прийшов»): Vengo a hacer el examen.",
           [
             "Я прийшов складати письмовий теоретичний іспит.",
@@ -614,10 +623,12 @@
       examples: [
         "Perdone, ¿cuál es mi número de puesto?",
         "¿Cuándo se publican las notas en la web de la DGT?",
+        "¿Puedo dejar el abrigo en la sala de espera?",
       ],
       examplesTr: [
         "Перепрошую, який мій номер місця?",
         "Коли публікують оцінки на сайті DGT?",
+        "Чи можу я залишити пальто в залі очікування?",
       ],
       ex: [
         TG(
@@ -734,7 +745,7 @@
       rule: "Чотири модальні конструкції описують обов'язки й заборони в аудиторії: tener que / deber (особистий обов'язок), hay que (загальне правило), poder (дозвіл).",
       rules: [
         "Tener que + інфінітив і deber + інфінітив вказують на обов'язок конкретної людини: Tengo que firmar aquí, Debe apagar el móvil. Deber звучить більш офіційно — саме його найчастіше використовує DGT.",
-        "Hay que + інфінітив передає загальне правило для всіх без називання особи: Hay que llegar puntual, Hay que traer bolígrafo azul. Poder + інфінітив показує дозвіл або заборону: No puede usar el móvil.",
+        "Hay que + інфінітив передає загальне правило для всіх без називання особи: Hay que llegar puntual, Hay que traer bolígrafo azul. Poder + інфінітив показує дозвіл або заборону: No puede usar el móvil. Формула No se puede + інфінітив — безособовий se з дієсловом у 3-й особі однини (знак на оголошеннях у залі: No se puede hablar).",
       ],
       compare: [
         "УКР: «потрібно / треба» без особи → hay que; «я мушу / ви повинні» → tengo que / debe; «можна / не можна» → puede / no puede.",
@@ -756,10 +767,12 @@
       examples: [
         "Tengo que comprobar mis datos personales antes de firmar.",
         "No se puede hablar ni usar auriculares en el aula.",
+        "Debe presentar el justificante de la tasa 2.1 antes del llamamiento.",
       ],
       examplesTr: [
         "Мені потрібно перевірити свої персональні дані перед підписом.",
         "В аудиторії не можна розмовляти чи користуватися навушниками.",
+        "Ви повинні пред'явити квитанцію про оплату мита 2.1 перед перекличкою.",
       ],
       ex: [
         TG(
@@ -901,11 +914,13 @@
       exampleTr: "Вимкніть телефони й ще не відкривайте буклет.",
       examples: [
         "Firme en la parte inferior y entregue la hoja en mi mesa.",
-        "Tomen asiento y dejen su NIE visible sobre la mesa.",
+        "Tomen asiento y dejen su documento de identidad visible sobre la mesa.",
+        "No lean las preguntas en voz alta hasta que empiece la prueba.",
       ],
       examplesTr: [
         "Підпишіться в нижній частині й здайте бланк на мій стіл.",
-        "Займіть місця й залиште свій NIE на видноті на столі.",
+        "Займіть місця й залиште свій документ, що посвідчує особу, на видноті на столі.",
+        "Не читайте питання вголос, доки не почнеться іспит.",
       ],
       ex: [
         TG(
@@ -1045,10 +1060,12 @@
       examples: [
         "He traído mi NIE original y el justificante de la tasa.",
         "Perdone, me he equivocado al marcar la casilla diez.",
+        "Ya he pagado las tasas y he reservado la cita en la sede electrónica.",
       ],
       examplesTr: [
         "Я приніс свій оригінал NIE та квитанцію про сплату держмита.",
         "Перепрошую, я помилився, коли позначав десяту клітинку.",
+        "Я вже сплатив(ла) збір і забронював(ла) запис на електронному порталі.",
       ],
       ex: [
         TG(
@@ -1186,10 +1203,12 @@
       examples: [
         "Se permiten hasta tres fallos en el examen teórico común.",
         "Los resultados se consultan en la sede electrónica al día siguiente.",
+        "En el aula se exige silencio durante todo el llamamiento.",
       ],
       examplesTr: [
         "У загальному теоретичному іспиті допускається до трьох помилок.",
         "Результати перевіряються на електронному порталі наступного дня.",
+        "У залі під час переклички вимагають тиші.",
       ],
       ex: [
         TG(
@@ -1329,10 +1348,12 @@
       examples: [
         "Me presento al examen teórico por libre.",
         "Al terminar, entregue la hoja antes de salir del aula.",
+        "Llegué con antelación para revisar el código en el cuadernillo.",
       ],
       examplesTr: [
         "Я подаюся на теоретичний іспит самостійно (без автошколи).",
         "Після завершення здайте бланк перед виходом з аудиторії.",
+        "Я прийшов(ла) завчасно, щоб перевірити код у буклеті.",
       ],
       ex: [
         TG(
@@ -1424,8 +1445,8 @@
           "Правильні сталі вирази: por libre («самостійно») та en papel («у паперовому вигляді»).",
           [
             "Я прийшов самостійно й приніс квитанцію на папері.",
-            "Помилка: para libre і con papel — неправильні прийменники.",
-            "Помилка: en libre і por papel — неправильні прийменники.",
+            "Помилка: para libre замість por libre; con papel замість en papel.",
+            "Помилка: en libre замість por libre; por papel замість en papel.",
           ]
         ),
         TD(
@@ -1437,8 +1458,8 @@
           "Усі три адміністративні формули правильні: en mayúsculas, con bolígrafo, en blanco.",
           [
             "Великими літерами, синьою ручкою й не залишаючи питань порожніми.",
-            "Помилка: неправильні прийменники в усіх трьох виразах.",
-            "Помилка: неправильні прийменники в усіх трьох виразах.",
+            "Помилка: con mayúsculas замість en; en bolígrafo замість con; por blanco замість en blanco.",
+            "Помилка: por mayúsculas і para bolígrafo; sin blanco не відповідає формулі «без порожніх».",
           ]
         ),
       ],
@@ -1451,7 +1472,7 @@
       rule: "Коли часове речення вказує на ще не завершену майбутню дію в інструкції DGT (cuando, hasta que, antes de que), ставиться Presente de subjuntivo.",
       rules: [
         "Після сполучників cuando («коли») і hasta que («доки не»), якщо дія ще тільки має відбутися (особливо поруч з імперативом), в іспанській обов'язковий Presente de subjuntivo: Cuando termine, entregue la hoja. Esperen hasta que el examinador diga su nombre.",
-        "Після antes de que («перш ніж») subjuntivo вживається ЗАВЖДИ: No abran el cuadernillo antes de que empiece el tiempo. Форми subjuntivo для usted/ustedes збігаються з формальним імперативом (termine, diga, empiece, llamen).",
+        "Після antes de que («перш ніж») subjuntivo вживається ЗАВЖДИ: No abran el cuadernillo antes de que empiece el tiempo. Форми subjuntivo для usted/ustedes збігаються з формальним імперативом (termine, diga, empiece, llamen). У реченні «antes de que empiece el tiempo» форма empiece — 3-тя особа однини (безособово: «коли почнеться час»), а не наказ «почніть».",
       ],
       compare: [
         "УКР: українська каже майбутнім часом («Коли закінчите...», «Доки екзаменатор не назве...»). В іспанській після cuando / hasta que про майбутнє НЕ ставлять Futuro, а ставлять Subjuntivo.",
@@ -1473,10 +1494,12 @@
       examples: [
         "Esperen en la sala hasta que el funcionario diga su nombre.",
         "Revise sus respuestas antes de que termine el plazo de treinta minutos.",
+        "Cuando entre al aula, muestre su documento sin hablar.",
       ],
       examplesTr: [
         "Чекайте в залі, доки працівник не назве ваше ім'я.",
         "Перевірте свої відповіді, перш ніж закінчиться час у тридцять хвилин.",
+        "Коли зайдете в аудиторію, покажіть документ мовчки.",
       ],
       ex: [
         TG(
@@ -1613,10 +1636,12 @@
       examples: [
         "Si aprueba el teórico hoy, podrá presentarse al examen práctico.",
         "Si suspendiera las dos convocatorias, tendría que renovar las tasas.",
+        "Si llega tarde al llamamiento, no podrá entrar al aula hoy.",
       ],
       examplesTr: [
         "Якщо ви складете теорію сьогодні, зможете податися на практичний іспит.",
         "Якби ви не склали обидві спроби, довелося б повторно сплатити держмито.",
+        "Якщо ви запізнитеся на перекличку, сьогодні вас не впустять в аудиторію.",
       ],
       ex: [
         TG(
@@ -1723,6 +1748,306 @@
             "Якби я забув свій NIE, я б не зміг складати іспит сьогодні.",
             "Помилка: condicional (olvidaría) ніколи не ставиться після Si.",
             "Помилка: змішування Presente (1-й тип) і Condicional (2-й тип).",
+          ]
+        ),
+      ],
+    },
+    {
+      level: "m",
+      title: "Pretérito indefinido (попередні спроби й оплата мита)",
+      rule: "Pretérito indefinido описує завершені дії в минулому з чіткими маркерами (ayer, la semana pasada, el año pasado) — оплата мита, візит до Jefatura, попередні спроби іспиту.",
+      rules: [
+        "Правильні дієсла на -ar: -é (pagé, firmé, entregué); на -er/-ir: -í (suspendí, escribí). Іррегулярні в адміністративному контексті: ir → fui, hacer → hice, tener → tuve, estar → estuve, poder → pude, aprobar → aprobé, suspender → suspendí.",
+        "Маркери часу вимагають indefinido, а не perfecto: Ayer pagué las tasas, La semana pasada fui a la Jefatura, El año pasado suspendí el teórico. Perfecto (he pagado) стосується сьогодні/щойно; indefinido — конкретний минулий момент.",
+      ],
+      compare: [
+        "УКР: «Учора я сплатив(ла)» → Ayer pagué (одноразова завершена дія), «Я вже сплатив(ла)» (сьогодні) → Ya he pagado.",
+        "ENG: indefinido ≈ simple past («I paid yesterday»); perfecto ≈ present perfect («I have already paid»).",
+      ],
+      forms: [
+        "дієслово|yo (indefinido)|маркер часу",
+        "pagar|pagué|ayer las tasas",
+        "ir|fui|la semana pasada a la Jefatura",
+        "hacer|hice|ayer la solicitud",
+        "suspender / aprobar|suspendí / aprobé|el año pasado el teórico",
+        "entregar / firmar|entregué / firmé|al salir del aula ayer",
+      ],
+      mistakes: [
+        "Не кажіть «Ayer he pagado» — з ayer потрібен indefinido: «Ayer pagué».",
+        "Для ir використовуйте fui / fue, а не fui con perfecto: «Fui a la Jefatura el lunes».",
+      ],
+      example: "La semana pasada pagué la tasa 2.1 y ayer hice el examen teórico en papel.",
+      exampleTr: "Минулого тижня я сплатив(ла) мито 2.1, а вчора склав(ла) письмовий теоретичний іспит.",
+      examples: [
+        "El año pasado suspendí una convocatoria y renové las tasas.",
+        "Ayer fui a la Jefatura y entregué el impreso firmado.",
+        "Hace dos meses aprobé el teórico y pedí cita para el práctico.",
+      ],
+      examplesTr: [
+        "Минулого року я не склав(ла) одну спробу й поновив(ла) збір.",
+        "Вчора я ходив(ла) до управління й здав(ла) підписаний бланк.",
+        "Два місяці тому я склав(ла) теорію й записався на практику.",
+      ],
+      ex: [
+        TG(
+          "Ayer ___ las tasas del examen en el banco.",
+          "pagué",
+          "he pagado",
+          "pago",
+          "Вчора я сплатив(ла) збір за іспит у банку.",
+          "Маркер ayer вимагає Pretérito indefinido: pagué.\nHe pagado — perfecto для сьогодні; pago — теперішній час."
+        ),
+        TG(
+          "La semana pasada ___ a la Jefatura a pedir cita.",
+          "fui",
+          "he ido",
+          "voy",
+          "Минулого тижня я ходив(ла) до управління, щоб записатися.",
+          "La semana pasada + завершена поїздка → indefinido від ir: fui."
+        ),
+        TG(
+          "El mes pasado ___ la solicitud del permiso B.",
+          "hice",
+          "he hecho",
+          "hago",
+          "Минулого місяця я подав(ла) заяву на права категорії B.",
+          "El mes pasado — минулий період → hice (hacer)."
+        ),
+        TG(
+          "En la convocatoria de marzo ___ el examen teórico.",
+          "suspendí",
+          "he suspendido",
+          "suspendo",
+          "У березневій спробі я не склав(ла) теоретичний іспит.",
+          "Конкретна минула спроба → suspendí."
+        ),
+        TG(
+          "El año pasado ___ el teórico a la primera.",
+          "aprobé",
+          "he aprobado",
+          "apruebo",
+          "Минулого року я склав(ла) теорію з першої спроби.",
+          "El año pasado → aprobé."
+        ),
+        TG(
+          "Ayer ___ el cuadernillo y la hoja al examinador.",
+          "entregué",
+          "he entregado",
+          "entrego",
+          "Вчора я здав(ла) екзаменатору буклет і бланк.",
+          "Ayer + завершена дія → entregué."
+        ),
+        TG(
+          "La semana pasada ___ el formulario en la mesa de atención.",
+          "firmé",
+          "he firmado",
+          "firmo",
+          "Минулого тижня я підписав(ла) анкету за стілом прийому.",
+          "Firmé — indefinido для минулого тижня."
+        ),
+        TG(
+          "Hace un año no ___ entrar al aula sin documento en vigor.",
+          "pude",
+          "he podido",
+          "puedo",
+          "Рік тому мені не дали зайти в аудиторію без чинного документа.",
+          "Минулий відмовлений доступ → pude (poder)."
+        ),
+        TG(
+          "Ayer por la mañana ___ en la sala de espera una hora.",
+          "estuve",
+          "he estado",
+          "estoy",
+          "Учора вранці я годину чекав(ла) у залі очікування.",
+          "Конкретний інтервал учора → estuve (estar)."
+        ),
+        TD(
+          "Funcionario: ¿Cuándo pagó usted la tasa 2.1?",
+          "La pagué ayer por la mañana en la sede electrónica.",
+          "La he pagado ayer por la mañana en la sede electrónica.",
+          "La pago ayer por la mañana en la sede electrónica.",
+          "Коли ви сплатили мито 2.1?",
+          "Відповідь з маркером ayer вимагає indefinido: pagué.",
+          [
+            "Я сплатив(ла) її вчора вранці на електронному порталі.",
+            "Помилка: ayer не поєднується з perfecto he pagado.",
+            "Помилка: теперішній час pago для минулої дії учора.",
+          ]
+        ),
+        TD(
+          "Examinador: ¿Fue a la Jefatura la semana pasada?",
+          "Sí, fui el martes y presenté mi documento de identidad.",
+          "Sí, he ido el martes y he presentado mi documento.",
+          "Sí, voy el martes y presento mi documento.",
+          "Ви були в управлінні минулого тижня?",
+          "La semana pasada + конкретний візит → fui, presenté (indefinido).",
+          [
+            "Так, я ходив(ла) у вівторок і пред'явив(ла) документ.",
+            "Помилка: perfecto замість indefinido для минулого тижня.",
+            "Помилка: теперішній час для завершеного візиту.",
+          ]
+        ),
+        TD(
+          "Funcionario: ¿Aprobó usted el teórico el año pasado?",
+          "No, suspendí en junio y volví a pagar las tasas.",
+          "No, he suspendido en junio y he vuelto a pagar las tasas.",
+          "No, suspendo en junio y vuelvo a pagar las tasas.",
+          "Ви склали теорію минулого року?",
+          "El año pasado / en junio — минулі події → suspendí, volví (indefinido).",
+          [
+            "Ні, у червні я не склав(ла) і знову сплатив(ла) збір.",
+            "Помилка: perfecto для далекого минулого року.",
+            "Помилка: теперішній час для завершених подій минулого року.",
+          ]
+        ),
+      ],
+    },
+    {
+      level: "m",
+      title: "Pronombres y demostrativos (бланк, екран і речі)",
+      rule: "Займенники lo/la/los/las і демонстративи este/ese/aquel допомагають вказувати на бланки, екран і особисті речі під час іспиту в DGT.",
+      rules: [
+        "Прямі займенники (objeto directo) замінюють іменник: la hoja → La rellené ayer; el cuadernillo → Lo dejé en la mesa. У множині: los datos → Los compruebo antes de firmar.",
+        "Демонстративи: este/esta (тут, близько до говорячого), ese/esa (біля співрозмовника або на столі), aquel/aquella (далеко). Присвійні: mío/tuyo/suyo узгоджуються з рідом і числом: Ese bolígrafo es mío; Esta casilla es la suya.",
+      ],
+      compare: [
+        "УКР: «Цей бланк» → esta hoja; «Той екран» → esa pantalla; «Моя ручка» → mi bolígrafo або es mío.",
+        "ENG: direct object pronouns before the verb («I filled it» → La rellené); demonstratives this/that → este/ese.",
+      ],
+      forms: [
+        "тип|форма|приклад DGT",
+        "OD жін. одн.|la|¿Esta hoja? La rellené ayer.",
+        "OD чол. одн.|lo|El código: lo leo en el cuadernillo.",
+        "OD множ.|los / las|Los datos: los reviso antes de entregar.",
+        "демонстратив|este / ese / aquel|Esta mesa / Ese ordenador / Aquel aviso",
+        "присвійний|mío / tuya / suyo|Ese bolígrafo es mío.",
+      ],
+      mistakes: [
+        "Не дублюйте іменник і займенник: правильно «La firmé», а не «La firmé la hoja» (подвійний complemento допустимий лише з le: Se la di al funcionario).",
+        "Este/ese змінюються за родом: este cuadernillo, esta hoja, esos auriculares (заборонені).",
+      ],
+      example: "¿Esta hoja de respuestas? La rellené con bolígrafo azul. Ese código es el del examen.",
+      exampleTr: "Цей бланк відповідей? Я його заповнив(ла) синьою ручкою. Той код — код іспиту.",
+      examples: [
+        "No toque ese ordenador táctil; use solo su hoja y su bolígrafo.",
+        "Estos auriculares son del centro; los dejo en la entrada.",
+        "Aquella puerta del fondo es la salida del aula de examen.",
+      ],
+      examplesTr: [
+        "Не чіпайте той сенсорний комп'ютер; користуйтеся лише своїм бланком і ручкою.",
+        "Ці навушники центру; я залишу їх біля входу.",
+        "Ті двері в кінці — вихід з екзаменаційної аудиторії.",
+      ],
+      ex: [
+        TG(
+          "¿___ hoja de respuestas es la suya?",
+          "Esta",
+          "Esa",
+          "Aquel",
+          "Цей бланк відповідей — ваш?",
+          "Бланк біля кандидата на столі → esta hoja. Окремо в реченні La rellené — прямий займенник la."
+        ),
+        TG(
+          "___ bolígrafo azul es mío, no el del centro.",
+          "Ese",
+          "Este",
+          "Esa",
+          "Та синя ручка — моя, не центрова.",
+          "Ручка далі на столі або в руці іншої людини → ese bolígrafo; mío узгоджується з ч.р."
+        ),
+        TG(
+          "El examinador recoge ___ cuadernillos y ___ hojas al terminar.",
+          "los / las",
+          "los / la",
+          "las / los",
+          "Екзаменатор забирає буклети й бланки після завершення.",
+          "Los cuadernillos (ч.р. мн.) → los; las hojas (ж.р. мн.) → las."
+        ),
+        TG(
+          "¿Puedo usar ___ pantalla táctil del puesto tres?",
+          "esa",
+          "este",
+          "aquella",
+          "Чи можу я користуватися тим сенсорним екраном місця три?",
+          "Екран на відстані від кандидата, але в залі — esa pantalla."
+        ),
+        TG(
+          "No reconozco ___ código de barras en mi justificante.",
+          "este",
+          "ese",
+          "esta",
+          "Я не розпізнаю цей штрих-код на своїй квитанції.",
+          "Код у руках кандидата → este (близько до говорячого)."
+        ),
+        TG(
+          "___ datos personales los escribí en mayúsculas.",
+          "Los",
+          "Las",
+          "La",
+          "Свої персональні дані я написав(ла) великими літерами.",
+          "Datos — ч.р. мн.: Los datos ... займенник los перед escribí."
+        ),
+        TG(
+          "¿Es ___ tarjeta suya o de la autoescuela?",
+          "esta",
+          "ese",
+          "aquel",
+          "Ця картка ваша чи автошколи?",
+          "Карта в руках → esta tarjeta; la suya — окремий займенник для «ваша (картка)»."
+        ),
+        TG(
+          "___ funcionario de esa mesa explica las normas.",
+          "Ese",
+          "Este",
+          "Esa",
+          "Той працівник за тим столом пояснює правила.",
+          "Funcionario ч.р. одн. на відстані → ese funcionario; esa mesa вже вказує стіл."
+        ),
+        TG(
+          "Ayer ___ rellené en casa y hoy la entregué en el aula.",
+          "la",
+          "lo",
+          "le",
+          "Учора я заповнив(ла) її вдома, а сьогодні здав(ла) в аудиторії.",
+          "Hoja / hoja de respuestas — ж.р.: la rellené, la entregué (займенник перед дієсловом)."
+        ),
+        TD(
+          "Funcionario: ¿Trajo usted el justificante?",
+          "Sí, aquí lo tiene; lo pagué ayer.",
+          "Sí, aquí la tiene; la pagué ayer.",
+          "Sí, aquí le tiene; le pagué ayer.",
+          "Ви принесли квитанцію?",
+          "Justificante — ч.р.: lo tiene; lo pagué.",
+          [
+            "Так, ось він; я сплатив(ла) вчора.",
+            "Помилка: la для чоловічого роду justificante.",
+            "Помилка: le — не прямий займенник для «квитанцію».",
+          ]
+        ),
+        TD(
+          "Examinador: ¿Esta es su hoja?",
+          "Sí, es la mía; la revisé dos veces.",
+          "Sí, es el mío; lo revisé dos veces.",
+          "Sí, es mía; revisé dos veces.",
+          "Це ваш бланк?",
+          "Hoja — ж.р.: la mía; la revisé (займенник перед дієсловом).",
+          [
+            "Так, це мій; я перевірив(ла) його двічі.",
+            "Помилка: el mío / lo для жіночого hoja.",
+            "Помилка: без займенника la перед revisé у значенні «бланк».",
+          ]
+        ),
+        TD(
+          "Funcionario: ¿Necesita auriculares?",
+          "No, gracias; esos son del centro y no los necesito para el examen en papel.",
+          "No, gracias; estos son del centro y no las necesito.",
+          "No, gracias; aquellos son del centro y no lo necesito.",
+          "Вам потрібні навушники?",
+          "Auriculares — ч.р. мн.: esos ... no los necesito.",
+          [
+            "Ні, дякую; ті центрові, і вони мені не потрібні для паперового іспиту.",
+            "Помилка: las для чоловічого множини auriculares.",
+            "Помилка: lo однини для множини auriculares.",
           ]
         ),
       ],

@@ -3,8 +3,8 @@
 const TEORIA_VOCABULARY = [
   // ---------- Прибуття, центр іспитів і черги ----------
   {
-    es: "Jefatura Provincial de Tráfico (DGT)",
-    pron: "хефаТУра провінС'ЯЛЬ де ТРАфіко",
+    es: "Jefatura Provincial de Tráfico / DGT",
+    pron: "хефаТУра провінС'ЯЛЬ де ТРАфіко / де-хе-ТЕ",
     uk: "провінційне управління дорожнього руху (DGT)",
     ctx: "El examen teórico se realiza en la Jefatura Provincial de Tráfico.",
   },
@@ -34,7 +34,7 @@ const TEORIA_VOCABULARY = [
   },
   {
     es: "citación / cita previa",
-    pron: "сітаСЙОН / СІта ПРЕв'я",
+    pron: "сітаСІОН / СІта ПРЕв'я",
     uk: "виклик на іспит / попередній запис",
     ctx: "Trae la citación de examen para comprobar la hora y el aula.",
   },
@@ -58,7 +58,7 @@ const TEORIA_VOCABULARY = [
   },
   {
     es: "con antelación",
-    pron: "кон антелаСЙОН",
+    pron: "кон антелаСІОН",
     uk: "завчасно, заздалегідь",
     ctx: "Conviene acudir con antelación para evitar retrasos en el acceso.",
   },
@@ -104,7 +104,7 @@ const TEORIA_VOCABULARY = [
     es: "DNI / NIE / pasaporte",
     pron: "де-ене-І / ене-і-Е / пасаПОРте",
     uk: "іспанське посвідчення / карта іноземця / паспорт",
-    ctx: "Debe traer su DNI o NIE original y en vigor.",
+    ctx: "Debe traer su documento de identidad original en vigor (DNI, TIE o pasaporte).",
   },
   {
     es: "en vigor",
@@ -119,8 +119,8 @@ const TEORIA_VOCABULARY = [
     ctx: "Si tu NIE está caducado, necesitas el resguardo oficial de renovación.",
   },
   {
-    es: "original (no fotocopia)",
-    pron: "оріхіНАЛЬ (но фотоКОп'я)",
+    es: "original / no fotocopia",
+    pron: "оріхіНАЛЬ / но фотоКОп'я",
     uk: "оригінал (не фотокопія)",
     ctx: "No se aceptan fotocopias ni fotos en el móvil; hace falta el original.",
   },
@@ -144,13 +144,13 @@ const TEORIA_VOCABULARY = [
   },
   {
     es: "solicitud / impreso oficial",
-    pron: "солісіТУД / імПРЕсо офіС'ЯЛЬ",
+    pron: "солісіТУД / імПРЕсо офіСІАЛЬ",
     uk: "заява / офіційний бланк",
     ctx: "Hay que entregar el impreso oficial de solicitud firmado.",
   },
   {
     es: "certificado médico / psicotécnico",
-    pron: "сертіфіКАдо МЕдіко / сікоТЕКніко",
+    pron: "сертіфіКАдо МЕдіко / сікотЕКніко",
     uk: "медична довідка / психотехнічний тест",
     ctx: "El certificado psicotécnico tiene una validez de noventa días.",
   },
@@ -218,7 +218,7 @@ const TEORIA_VOCABULARY = [
   },
   {
     es: "nombre y apellidos",
-    pron: "НОМбре і апеЇдос",
+    pron: "НОМбре і апеЙйдос",
     uk: "ім'я та прізвища",
     ctx: "Escriba su nombre y apellidos tal como aparecen en su NIE.",
   },
@@ -230,7 +230,7 @@ const TEORIA_VOCABULARY = [
   },
   {
     es: "domicilio / dirección",
-    pron: "доміСІліо / дірекСЙОН",
+    pron: "доміСІліо / дірекСІОН",
     uk: "місце проживання / адреса",
     ctx: "Indique su domicilio actual para recibir el permiso por correo.",
   },
@@ -271,8 +271,8 @@ const TEORIA_VOCABULARY = [
     ctx: "Marque claramente la opción A, B o C en la hoja de respuestas.",
   },
   {
-    es: "bolígrafo (azul o negro)",
-    pron: "боЛІграфо (аСУЛЬ о НЕгро)",
+    es: "bolígrafo azul o negro",
+    pron: "боЛІграфо аСУЛЬ о НЕгро",
     uk: "кулькова ручка (синя або чорна)",
     ctx: "El examen escrito se rellena únicamente con bolígrafo azul o negro.",
   },
@@ -352,7 +352,7 @@ const TEORIA_VOCABULARY = [
   },
   {
     es: "ordenador / pantalla táctil",
-    pron: "орденаДОР / панТАя ТАКтіль",
+    pron: "орденаДОР / панТАйя ТАКтіль",
     uk: "комп'ютер / сенсорний екран",
     ctx: "En algunos centros el examen es por ordenador y en otros en papel.",
   },
@@ -405,9 +405,9 @@ const TEORIA_VOCABULARY = [
     ctx: "No empiecen a escribir hasta que el examinador dé la señal.",
   },
   {
-    es: "duración (treinta minutos)",
-    pron: "дураСЙОН (ТРЕЙНта міНУтос)",
-    uk: "тривалість (тридцять хвилин)",
+    es: "duración / treinta minutos",
+    pron: "дураСІОН / ТРЕЙНта міНУтос",
+    uk: "тривалість / тридцять хвилин",
     ctx: "La duración del examen teórico común es de treinta minutos.",
   },
   {
@@ -480,7 +480,7 @@ const TEORIA_VOCABULARY = [
   },
   {
     es: "nota / resultado",
-    pron: "НОта / ресультаДО",
+    pron: "НОта / ресульТАдо",
     uk: "оцінка / результат",
     ctx: "Puedes consultar la nota en la web de la DGT al día siguiente.",
   },
@@ -512,7 +512,7 @@ const TEORIA_VOCABULARY = [
   // ---------- Корисні фрази на іспиті ----------
   {
     es: "Vengo a hacer el examen teórico",
-    pron: "ВЕНго а аСЕР ель екСАмен теОРіко",
+    pron: "ВЕНго а аСЕР ель екСАмен теОріко",
     uk: "Я прийшов / прийшла складати теоретичний іспит",
     ctx: "Buenos días, vengo a hacer el examen teórico del permiso B.",
   },
@@ -539,5 +539,115 @@ const TEORIA_VOCABULARY = [
     pron: "я е терміНАдо",
     uk: "Я вже закінчив / закінчила",
     ctx: "Disculpe, ya he terminado. ¿Dónde entrego la hoja de respuestas?",
+  },
+
+  // ---------- Додаткові документи та процедури ----------
+  {
+    es: "TIE / tarjeta de identidad de extranjero",
+    pron: "ті-і-Е / тарХЕта де ідентіДАД де екстранХЕро",
+    uk: "TIE / картка іноземця (документ)",
+    ctx: "La TIE en vigor sustituye al NIE en papel como documento de identidad.",
+  },
+  {
+    es: "certificado de registro de ciudadano de la UE",
+    pron: "сертіфіКАдо де рехіСТро де с'юдаДАно де ла уЕ",
+    uk: "свідоцтво реєстрації громадянина ЄС",
+    ctx: "Los ciudadanos de la UE pueden acreditar su residencia con este certificado.",
+  },
+  {
+    es: "empadronamiento",
+    pron: "емпадронам'ЄНто",
+    uk: "прописка, реєстрація за місцем проживання",
+    ctx: "Algunos trámites del permiso piden acreditar el empadronamiento.",
+  },
+  {
+    es: "certificado de empadronamiento",
+    pron: "сертіфіКАдо де емпадронам'ЄНто",
+    uk: "довідка про прописку",
+    ctx: "Solicite el certificado de empadronamiento en el ayuntamiento.",
+  },
+  {
+    es: "reconocimiento médico",
+    pron: "реконосім'ЄНто МЕдіко",
+    uk: "медогляд для водіїв",
+    ctx: "Sin el reconocimiento médico no se abre el expediente del permiso.",
+  },
+  {
+    es: "centro de reconocimiento de conductores",
+    pron: "СЕНтро де реконосім'ЄНто де кондуКТОрес",
+    uk: "центр медогляду водіїв",
+    ctx: "El certificado psicotécnico lo expide un centro de reconocimiento de conductores.",
+  },
+  {
+    es: "traslado de expediente",
+    pron: "трасЛАдо де експеД'ЄНте",
+    uk: "переведення справи (в інший регіон або автошколу)",
+    ctx: "Si te mudas de provincia, puedes pedir el traslado de expediente a la nueva Jefatura.",
+  },
+  {
+    es: "cambio de autoescuela",
+    pron: "КАмб'ю де аутоесКУЕла",
+    uk: "зміна автошколи в справі",
+    ctx: "El cambio de autoescuela se tramita en la DGT antes de reservar otra cita.",
+  },
+  {
+    es: "autorización temporal para conducir",
+    pron: "ауторіСАсіон темпоРАЛЬ пара кондуСІР",
+    uk: "тимчасовий дозвіл на водіння",
+    ctx: "Mientras renuevas el permiso, puedes solicitar una autorización temporal para conducir.",
+  },
+  {
+    es: "tasa 2.1 / modelo 790",
+    pron: "ТАса доС пуНто уно / моДЕло с'Єте новЕнта",
+    uk: "мито 2.1 / бланк 790",
+    ctx: "Pague la tasa 2.1 con el modelo 790 antes de pedir cita para el teórico.",
+  },
+  {
+    es: "código de barras",
+    pron: "КОдіго де БАррас",
+    uk: "штрих-код",
+    ctx: "El justificante de pago lleva un código de barras para verificarlo.",
+  },
+  {
+    es: "ordenador táctil",
+    pron: "орденаДОР ТАКтіль",
+    uk: "сенсорний комп'ютер (іспит)",
+    ctx: "En el examen por ordenador táctil marca la casilla en pantalla.",
+  },
+  {
+    es: "auriculares",
+    pron: "ауриКУларес",
+    uk: "навушники",
+    ctx: "Está prohibido usar auriculares o cualquier dispositivo en el aula.",
+  },
+  {
+    es: "revisión del examen",
+    pron: "ревіс'ЄН дель екСАмен",
+    uk: "перевірка / оскарження змісту іспиту",
+    ctx: "Si cree que hay un error, puede solicitar la revisión del examen en plazo.",
+  },
+  {
+    es: "reclamación",
+    pron: "рекламаСЬОН",
+    uk: "скарга, офіційне оскарження",
+    ctx: "Presente una reclamación en la sede si no está de acuerdo con el resultado.",
+  },
+  {
+    es: "cita en la sede electrónica",
+    pron: "СІта ен ла СЕде елекТРОніка",
+    uk: "запис на прийом через електронний портал",
+    ctx: "La cita en la sede electrónica confirma el día y la hora del teórico.",
+  },
+  {
+    es: "resguardo de renovación",
+    pron: "ресГУАРдо де реноВАсіон",
+    uk: "квитанція / підтвердження поновлення документа",
+    ctx: "Si el documento está caducado, presente el resguardo de renovación oficial.",
+  },
+  {
+    es: "examen teórico común",
+    pron: "екСАмен теОріко КОmun",
+    uk: "загальний теоретичний іспит (30 питань)",
+    ctx: "El examen teórico común consta de treinta preguntas y permite hasta tres fallos.",
   },
 ];

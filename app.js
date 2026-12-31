@@ -482,16 +482,28 @@
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[¿?¡!.,;:]/g, "")
       .replace(/\s*\/\s*/g, "/")
-      .replace(/\s+/g, " ");
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
+  // Приймаємо повний рядок, будь-який варіант через «/», а також текст без дужок.
   function matchesEsAnswer(typed, target) {
     const n = normalizeEs(typed);
-    const t = normalizeEs(target);
     if (!n) return false;
-    if (n === t) return true;
-    return t.split("/").map((p) => p.trim()).filter(Boolean).includes(n);
+    const raw = String(target || "");
+    const variants = new Set();
+    const addVariants = (text) => {
+      const t = normalizeEs(text);
+      variants.add(t);
+      t.split("/").map((p) => p.trim()).filter(Boolean).forEach((p) => variants.add(p));
+    };
+    addVariants(raw);
+    const stripped = raw.replace(/\s*\([^)]*\)/g, "");
+    addVariants(stripped);
+    (raw.match(/\(([^)]*)\)/g) || []).forEach((m) => addVariants(m.slice(1, -1)));
+    return variants.has(n);
   }
 
   function setTopNav(section) {
