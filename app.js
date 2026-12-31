@@ -200,7 +200,16 @@
     return node;
   }
 
-  const show = (...nodes) => {
+  // Хук виходу: ігри ставлять сюди зупинку таймера. show() викликає його, showKeep() ні.
+  let leaveHook = null;
+  const runLeave = () => {
+    if (leaveHook) {
+      const fn = leaveHook;
+      leaveHook = null;
+      fn();
+    }
+  };
+  const showKeep = (...nodes) => {
     stopSpeaking();
     speakButtons.forEach((btn) => {
       if (!btn.isConnected) speakButtons.delete(btn);
@@ -208,6 +217,10 @@
     app.replaceChildren(...nodes);
     window.scrollTo(0, 0);
     app.focus();
+  };
+  const show = (...nodes) => {
+    runLeave();
+    showKeep(...nodes);
   };
 
   // ---------- Гарячі клавіші ----------
@@ -249,6 +262,17 @@
         e.preventDefault();
         handlers.onUnknown();
       }
+    };
+    document.addEventListener("keydown", quizKeyHandler);
+  }
+
+  // Довільний обробник клавіш для ігор. Enter не активує сфокусовану кнопку вдруге.
+  function attachRawKeys(fn) {
+    detachQuizKeys();
+    quizKeyHandler = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "Enter") e.preventDefault();
+      fn(e);
     };
     document.addEventListener("keydown", quizKeyHandler);
   }
@@ -356,7 +380,8 @@
     }
     applySubjectHeader();
     const inVocab = view.startsWith("vocab");
-    if (view === "vocab-dict") renderVocabDictionary();
+    if (view.startsWith("games")) renderGames();
+    else if (view === "vocab-dict") renderVocabDictionary();
     else if (inVocab) renderVocabSetup();
     else renderCatalog();
   }
@@ -509,9 +534,32 @@
   function setTopNav(section) {
     const grammarBtn = document.getElementById("nav-grammar");
     const vocabBtn = document.getElementById("nav-vocab");
+    const gamesBtn = document.getElementById("nav-games");
     if (!grammarBtn || !vocabBtn) return;
     grammarBtn.classList.toggle("active", section === "grammar");
     vocabBtn.classList.toggle("active", section === "vocab");
+    if (gamesBtn) gamesBtn.classList.toggle("active", section === "games");
+  }
+
+  // ---------- Ігри та XP ----------
+  function renderGames() {
+    detachQuizKeys();
+    clearReviewTimer();
+    session = null;
+    vocabSession = null;
+    reviewSession = null;
+    playbackRate = 1;
+    applySubjectHeader();
+    gamesApi.renderHub();
+  }
+
+  function updateXpBox() {
+    const box = document.getElementById("xp-box");
+    if (!box) return;
+    const s = Progress.xpStats();
+    box.textContent = "Рів. " + s.level + " · Серія " + s.streak + " д. · " + Math.min(s.today, s.goal) + "/" + s.goal + " XP";
+    box.title = "Усього XP: " + s.total;
+    box.classList.toggle("goal", s.today >= s.goal);
   }
 
   function renderCatalog() {
@@ -700,7 +748,10 @@
         if (answered) return;
         answered = true;
         const ok = text === ex.a;
-        if (ok) session.score++;
+        if (ok) {
+          session.score++;
+          Progress.addXp(5);
+        }
         Progress.recordAnswer(lessonProgressKey(session.index), session.step, ok, text);
         if (ex.type === "gap") questionText.textContent = ex.q.replace("___", ex.a);
         if (questionTr) revealTranslation(questionTr, questionTools);
@@ -799,6 +850,12 @@
     list.addEventListener("click", renderCatalog);
     const actions = el("div", "actions");
     actions.append(again, list);
+    gamesApi.lessonGames(index).forEach((game) => {
+      const btn = el("button", "btn secondary", "Гра за цим уроком: " + game.title);
+      btn.type = "button";
+      btn.addEventListener("click", () => gamesApi.startLessonGame(game.id, index));
+      actions.append(btn);
+    });
     if (index < lessons.length - 1) {
       const next = el("button", "btn secondary", "Наступний урок");
       next.type = "button";
@@ -1041,6 +1098,7 @@
       clearReviewTimer();
       lockAll();
       if (ok) {
+        Progress.addXp(5);
         buttons.forEach((b, i) => {
           if (options[i].es === word.es) b.classList.add("correct");
           else b.classList.add("dim");
@@ -1294,6 +1352,7 @@
       if (q.type === "uk-es" || q.type === "type-es") speakBtn.hidden = !canSpeak();
 
       Progress.recordVocabWord(q.word.es, ok);
+      if (ok) Progress.addXp(5);
 
       if (ok) {
         vocabSession.correctCount++;
@@ -1658,6 +1717,7 @@
   function goNav(section) {
     detachQuizKeys();
     if (section === "vocab") renderVocabSetup();
+    else if (section === "games") renderGames();
     else renderCatalog();
   }
 
@@ -1675,9 +1735,40 @@
 
   // Зміна з іншого пристрою оновлює каталог, якщо він відкритий.
   Progress.onChange((local) => {
+    updateXpBox();
     if (!local && view === "catalog") renderCatalog();
   });
 
+  const gamesApi = window.Games.init({
+    el,
+    show,
+    showKeep,
+    onLeave: (fn) => { leaveHook = fn; },
+    leave: runLeave,
+    attachKeys: attachRawKeys,
+    detachKeys: detachQuizKeys,
+    hotkeyLegend,
+    withEnterHint,
+    toolButton,
+    ICON_SPEAK,
+    canSpeak,
+    speakButtons,
+    speak,
+    cleanSpeech,
+    speakSpanish: (text) => {
+      applyVocabSpeechRate();
+      speak([cleanSpeech(text)]);
+    },
+    subject: currentSubject,
+    lessons: currentLessons,
+    vocab: currentVocab,
+    renderSubjectBar,
+    setView: (v) => { view = v; },
+    setTopNav,
+    goCatalog: renderCatalog,
+  });
+
+  updateXpBox();
   initSubjectSelect();
   applySubjectHeader();
   renderCatalog();

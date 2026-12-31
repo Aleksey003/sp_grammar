@@ -533,3 +533,62 @@ kbd, .btn-kbd {
   .vocab-prompt .tool { width: 42px; height: 42px; }
   .dict-list { max-height: none; }
 }
+
+/* ---------- Ігри ---------- */
+.xp-box {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  background: #f7f9fb;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+.xp-box.goal { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
+.xp-panel .xp-level { font-size: 28px; font-weight: 700; color: var(--accent); }
+.game-xp { font-weight: 700; color: var(--accent); margin: 4px 0 8px; }
+.game-levels { margin-bottom: 12px; }
+.card:disabled { opacity: 0.55; cursor: not-allowed; }
+.card:disabled:hover { border-color: var(--line); }
+.sprint-sub { font-size: 18px; margin: 0; }
+
+.tile-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.tile {
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  min-width: 44px;
+  height: 48px;
+  padding: 0 12px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+}
+.tile.word { font-size: 16px; font-weight: 600; height: auto; min-height: 44px; padding: 8px 12px; }
+.tile:hover:not(:disabled) { border-color: var(--accent); }
+.tile:disabled { opacity: 0.3; cursor: default; }
+.slots { padding: 10px; background: #f7f9fb; border: 2px dashed var(--line); border-radius: 12px; min-height: 68px; align-items: center; }
+.slots.ok { border-color: var(--ok); background: var(--ok-bg); }
+.slots.bad { border-color: var(--bad); background: var(--bad-bg); }
+.tile.slot.empty { border-style: dashed; background: transparent; cursor: default; }
+.tile.locked { background: #fff6f0; border-color: var(--accent); cursor: default; }
+.slots .tile:disabled { opacity: 1; }
+
+.cloze-sentence { line-height: 1.6; }
+.blank { display: inline-block; min-width: 80px; text-align: center; border-bottom: 3px solid var(--accent); font-weight: 700; }
+.blank.ok { color: var(--ok); border-color: var(--ok); }
+.blank.bad { color: var(--bad); border-color: var(--bad); }
+
+.match-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.match-btn { justify-content: center; text-align: center; }
+.opt.sel { border-color: var(--accent); background: #fff6f0; }
+.opt:disabled.correct { color: var(--text); }
+
+@media (max-width: 544px) {
+  .xp-box { order: 4; }
+  .tile { min-width: 38px; height: 44px; font-size: 18px; }
+  .match-cols { gap: 8px; }
+  .match-btn { font-size: 14px; padding: 10px 8px; }
+}

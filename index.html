@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gramática en la pista</title>
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
   <header class="top">
@@ -12,11 +12,13 @@
     <nav class="top-nav" aria-label="Розділи">
       <button type="button" id="nav-grammar" class="top-nav-btn active" data-nav="grammar">Граматика</button>
       <button type="button" id="nav-vocab" class="top-nav-btn" data-nav="vocab">Лексика</button>
+      <button type="button" id="nav-games" class="top-nav-btn" data-nav="games">Ігри</button>
     </nav>
     <label class="subject-picker">
       <span class="sr-only">Тема</span>
       <select id="subject-select" class="subject-select" aria-label="Тема"></select>
     </label>
+    <span id="xp-box" class="xp-box" aria-live="polite"></span>
     <span id="sync-box" class="sync-box"></span>
     <span id="tagline" class="tagline">Іспанська для уроків із інструктором мотошколи</span>
   </header>
@@ -39,8 +41,10 @@
   <script src="speech-text.js?v=6"></script>
   <script src="audio/manifest.js?v=5"></script>
   <script src="vocab-srs.js?v=1"></script>
-  <script src="progress.js?v=5"></script>
-  <script src="app.js?v=9"></script>
-  <script type="module" src="sync.js?v=4"></script>
+  <script src="progress.js?v=6"></script>
+  <script src="games-data.js?v=1"></script>
+  <script src="games.js?v=1"></script>
+  <script src="app.js?v=10"></script>
+  <script type="module" src="sync.js?v=5"></script>
 </body>
 </html>

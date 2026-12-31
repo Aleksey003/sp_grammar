@@ -65,6 +65,7 @@ function start() {
           progress.merge({
             best: remote.best,
             answers: remote.answers,
+            xpDays: remote.xpDays,
             vocabWords: remote.vocabWords,
             reviewDayKey: remote.reviewDayKey,
             reviewDayCount: remote.reviewDayCount,
@@ -75,6 +76,7 @@ function start() {
         tx.set(ref, {
           best: local.best,
           answers: local.answers,
+          xpDays: local.xpDays || {},
           vocabWords: local.vocabWords || {},
           reviewDayKey: local.reviewDayKey,
           reviewDayCount: local.reviewDayCount,
@@ -105,6 +107,7 @@ function start() {
           progress.merge({
             best: remote.best,
             answers: remote.answers,
+            xpDays: remote.xpDays,
             vocabWords: remote.vocabWords,
             reviewDayKey: remote.reviewDayKey,
             reviewDayCount: remote.reviewDayCount,

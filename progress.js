@@ -17,10 +17,72 @@
     return y + "-" + m + "-" + day;
   }
 
+  const DEVICE_KEY = "sp_grammar_device_v1";
+  const XP_GOAL = 50;
+
+  function deviceId() {
+    try {
+      let id = localStorage.getItem(DEVICE_KEY);
+      if (!id) {
+        id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem(DEVICE_KEY, id);
+      }
+      return id;
+    } catch (err) {
+      return "mem";
+    }
+  }
+
+  // Рівень L починається з 50 * L * (L - 1) XP.
+  function levelFor(total) {
+    let level = 1;
+    while (total >= 50 * (level + 1) * level) level++;
+    return level;
+  }
+
+  function dayTotal(days, key) {
+    const day = (days || {})[key];
+    if (!day) return 0;
+    return Object.keys(day).reduce((sum, d) => sum + (day[d] || 0), 0);
+  }
+
+  function mergeXpDays(a, b) {
+    const out = {};
+    [a, b].forEach((src) => {
+      Object.keys(src || {}).forEach((day) => {
+        out[day] = out[day] || {};
+        Object.keys(src[day] || {}).forEach((dev) => {
+          out[day][dev] = Math.max(out[day][dev] || 0, src[day][dev] || 0);
+        });
+      });
+    });
+    return out;
+  }
+
+  function computeXpStats(days, now) {
+    let total = 0;
+    Object.keys(days || {}).forEach((k) => { total += dayTotal(days, k); });
+    const level = levelFor(total);
+    const base = 50 * level * (level - 1);
+    const next = 50 * (level + 1) * level;
+    const todayKey = dayKey(now);
+    const today = dayTotal(days, todayKey);
+    // Серія: послідовні дні з виконаною ціллю. Якщо сьогодні ціль ще не виконана, рахуємо від учора.
+    let streak = 0;
+    const d = new Date(now || Date.now());
+    if (today < XP_GOAL) d.setDate(d.getDate() - 1);
+    while (dayTotal(days, dayKey(d.getTime())) >= XP_GOAL) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    }
+    return { total, level, levelXp: total - base, levelSize: next - base, today, goal: XP_GOAL, streak };
+  }
+
   function empty() {
     return {
       best: {},
       answers: {},
+      xpDays: {},
       vocabWords: {},
       reviewDayKey: "",
       reviewDayCount: 0,
@@ -32,6 +94,7 @@
     const out = {
       best: raw.best || {},
       answers: raw.answers || {},
+      xpDays: raw.xpDays || {},
       vocabWords: {},
       reviewDayKey: raw.reviewDayKey || "",
       reviewDayCount: raw.reviewDayCount || 0,
@@ -131,6 +194,7 @@
       });
     });
     out.vocabWords = mergeVocabMaps(a.vocabWords, b.vocabWords);
+    out.xpDays = mergeXpDays(a.xpDays, b.xpDays);
     out.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
     const dayA = a.reviewDayKey || "";
     const dayB = b.reviewDayKey || "";
@@ -155,6 +219,7 @@
     return JSON.stringify(a.best) === JSON.stringify(b.best) &&
       JSON.stringify(a.answers) === JSON.stringify(b.answers) &&
       JSON.stringify(a.vocabWords) === JSON.stringify(b.vocabWords) &&
+      JSON.stringify(a.xpDays || {}) === JSON.stringify(b.xpDays || {}) &&
       a.reviewDayKey === b.reviewDayKey &&
       a.reviewDayCount === b.reviewDayCount;
   }
@@ -172,6 +237,18 @@
         state.best[lesson] = score;
         touch();
       }
+    },
+    addXp(n) {
+      n = Math.round(n);
+      if (!(n > 0)) return;
+      const day = dayKey();
+      const dev = deviceId();
+      state.xpDays[day] = state.xpDays[day] || {};
+      state.xpDays[day][dev] = (state.xpDays[day][dev] || 0) + n;
+      touch();
+    },
+    xpStats() {
+      return computeXpStats(state.xpDays, Date.now());
     },
     recordVocabWord(es, ok) {
       const key = String(es);
